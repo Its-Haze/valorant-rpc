@@ -16,6 +16,8 @@
 <h3><a href="https://github.com/Its-Haze/valorant-rpc/releases/latest"><strong>Download for Windows &raquo;</strong></a></h3>
 
 <p>
+<a href="https://valorantrpc.app">Website</a>
+&middot;
 <a href="#showcase">Showcase</a>
 &middot;
 <a href="#installation">Installation</a>
@@ -25,7 +27,7 @@
 
 </div>
 
-Valorant RPC replaces the presence Valorant gives Discord with one that actually says something:
+[Valorant RPC](https://valorantrpc.app) replaces the presence Valorant gives Discord with one that actually says something:
 your agent, your rank, the map, the round score. Every line of it is a template you can rewrite.
 
 > **Also playing League?** [League RPC](https://github.com/Its-Haze/league-rpc) is the most popular rich presence app for League of Legends, and this is built on the same foundations.

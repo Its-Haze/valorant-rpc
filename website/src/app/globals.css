@@ -702,6 +702,13 @@ h2.display {
   color: var(--body);
 }
 
+.section-note a,
+.guide p a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* Feature cards */
 .bento {
   display: grid;
@@ -932,6 +939,73 @@ h2.display {
 }
 .faq details p {
   margin: -6px 0 24px;
+}
+
+/* The guide page */
+.guide {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-top: clamp(130px, 14vw, 180px);
+}
+.guide h1 {
+  font-size: clamp(38px, 5.6vw, 64px);
+  line-height: 1.02;
+}
+.guide h2 {
+  margin-top: 64px;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.guide p,
+.guide li {
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--body);
+  text-wrap: pretty;
+}
+.guide ol,
+.guide ul {
+  margin-top: 6px;
+  padding-left: 1.3em;
+  list-style: decimal;
+}
+.guide ul {
+  list-style: disc;
+}
+.guide li::marker {
+  color: var(--muted);
+}
+.guide b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.guide .glass-btn {
+  margin-top: 26px;
+}
+.guide-shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 26px;
+}
+.guide-shots img {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.guide-shots figcaption {
+  margin-top: 10px;
+  font-size: 15px;
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .guide-shots {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* The other RPC apps */

@@ -5,15 +5,14 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { links } from "@/content/site";
 
-const description = "A free Windows app that shows your Valorant agent, rank and score on your Discord profile.";
+const description = 
+  "Free Discord Rich Presence app for Valorant on Windows. Shows your agent, rank, map and score on your Discord status.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(links.site),
-  title: "Valorant RPC: Discord Rich Presence for Valorant",
+  title: { default: "Valorant RPC: Free Discord Rich Presence for Valorant", template: "%s | Valorant RPC" },
   description,
   authors: [{ name: "Haze", url: "https://haze.sh" }],
-  alternates: { canonical: "/" },
-  openGraph: { siteName: "Valorant RPC", type: "website", locale: "en_US", url: "/" },
   twitter: { card: "summary_large_image" },
 };
 

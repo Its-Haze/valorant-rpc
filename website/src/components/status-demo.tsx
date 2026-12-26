@@ -119,7 +119,7 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
     <>
       <section className="hero" id="top">
         <h1 className="display">
-          <span className="sr-only">Show your Valorant agent on your Discord status</span>
+          <span className="sr-only">Discord Rich Presence for Valorant</span>
           <span className="rise">
             <span key={now.agent} className="headline-line">
               {/* Letters turn on their own once, when the page opens. Nothing has moved on while loadedTo is 2. */}

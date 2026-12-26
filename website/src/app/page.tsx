@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { DownloadButton } from "@/components/download-button";
 import { Features } from "@/components/features";
@@ -5,8 +6,35 @@ import { ArrowUpRight, DiscordIcon, GitHubIcon } from "@/components/icons";
 import { Reveal, RevealWords } from "@/components/reveal";
 import { StatusDemo } from "@/components/status-demo";
 import { faq } from "@/content/faq";
-import { links } from "@/content/site";
+import { guide, links } from "@/content/site";
 import { rangeSplash } from "@/lib/presence";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { siteName: "Valorant RPC", type: "website", locale: "en_US", url: "/" },
+};
+
+// Tells Google the site's name and what the app is. Only facts, so no rating.
+const about = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", name: "Valorant RPC", alternateName: ["ValorantRPC", "valorantrpc.app"], url: `${links.site}/` },
+    {
+      "@type": "SoftwareApplication",
+      name: "Valorant RPC",
+      description: "Discord Rich Presence for Valorant. Shows your agent, rank, map and score on your Discord status.",
+      url: `${links.site}/`,
+      image: `${links.site}/art/mark.png`,
+      downloadUrl: links.releases,
+      sameAs: links.repo,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Windows",
+      license: `${links.repo}/blob/main/LICENSE`,
+      offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+      author: { "@type": "Person", name: "Haze", url: links.haze },
+    },
+  ],
+};
 
 const steps = [
   { title: "Run the installer", text: "Download the setup file from GitHub and open it." },
@@ -37,9 +65,10 @@ const suite = [
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(about).replace(/</g, "\\u003c") }} />
       <StatusDemo>
         <p className="lede rise rise-2">
-          Valorant RPC is a free Windows app that shows your agent, rank and score on your Discord status.
+          Valorant RPC is a free Discord Rich Presence app for Windows. It shows your agent, rank and score on your Discord status.
         </p>
         <div className="actions rise rise-2">
           <DownloadButton size="lg" className="glass-btn--ink" />
@@ -93,7 +122,12 @@ export default function Home() {
       </section>
 
       <section id="faq" className="block faq">
-        <RevealWords text="Fair questions" className="display" />
+        <div>
+          <RevealWords text="Fair questions" className="display" />
+          <p className="section-note">
+            Is your status not showing up? <a href={guide}>Here&apos;s how to show Valorant on Discord.</a>
+          </p>
+        </div>
         <div>
           {faq.map((f, i) => (
             <details key={f.q} open={i === 0}>

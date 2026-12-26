@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { DownloadButton } from "@/components/download-button";
 import { DiscordIcon, GitHubIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -12,10 +13,10 @@ export async function SiteHeader() {
   return (
     <header className="site-header">
       <div className="nav-pill">
-        <a href="#top" className="brand">
+        <Link href="/#top" className="brand">
           <Image src="/art/mark.png" alt="" width={32} height={32} priority />
           Valorant RPC
-        </a>
+        </Link>
         <nav className="nav-main" aria-label="Main">
           {nav.map((item) => (
             <a key={item.href} href={item.href}>
