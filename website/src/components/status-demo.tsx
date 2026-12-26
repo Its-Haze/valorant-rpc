@@ -36,6 +36,7 @@ const clock = (total: number) => {
 // The headline, the art and the status always name the same agent.
 export function StatusDemo({ children }: { children: React.ReactNode }) {
   const [index, setIndex] = useState(0);
+  const [loadedTo, setLoadedTo] = useState(2);
   const [cardIndex, setCardIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [situation, setSituation] = useState<Situation>("in-match");
@@ -94,8 +95,8 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
   }, [open]);
 
   const now = matches[index];
-  // Only the agent on stage, the one fading out and the one coming next load their big pictures.
-  const near = (i: number) => (i - index + matches.length + 1) % matches.length <= 2;
+  // Big pictures load two agents ahead and then stay, so fast clicking never shows an empty stage.
+  if (index + 2 > loadedTo) setLoadedTo(index + 2);
   const { details, state, large, small } = buildPresence(templates, situation, now, look, playerCards[cardIndex]);
   const since = (situation === "in-match" ? now.seconds : situations.find((s) => s.value === situation)!.seconds) + elapsed;
 
@@ -121,11 +122,11 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
           <span className="sr-only">Show your Valorant agent on your Discord status</span>
           <span className="rise">
             <span key={now.agent} className="headline-line">
-              <FlipText text={now.headline} intro="Floating" />
+              <FlipText text={now.headline} />
             </span>
           </span>
           <span className="rise rise-1">
-            <FlipText text="with" offset={21} /> <AgentChip index={index} onNext={next} />
+            <FlipText text="with" offset={21} intro="with" /> <AgentChip index={index} onNext={next} />
           </span>
         </h1>
         {children}
@@ -135,7 +136,7 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
         <div className="stage-art" aria-hidden>
           {matches.map((m, i) => (
             <div key={m.agent} className="scene" data-on={i === index}>
-              {near(i) && (
+              {i <= loadedTo && (
                 <>
                   <Image src={m.splash} alt="" width={1920} height={1080} sizes="(min-width: 1160px) 1120px, 100vw" quality={92} loading="eager" />
                   <Image src={m.portrait} alt="" width={2048} height={1860} sizes="(min-width: 1160px) 1145px, 125vw" loading="eager" className="scene-agent" />
