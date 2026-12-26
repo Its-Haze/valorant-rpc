@@ -302,6 +302,7 @@ h2.display {
   display: inline-block;
 }
 .flip {
+  --flip-room: 0.8;
   position: relative;
   transition: width 0.55s cubic-bezier(0.35, 1.1, 0.4, 1);
 }
@@ -444,7 +445,6 @@ h2.display {
   transition: opacity 0s 1.2s;
 }
 .scene[data-on="true"] {
-  z-index: 1;
   opacity: 1;
   transition: opacity 0.6s ease-out;
 }
@@ -1362,7 +1362,14 @@ h2.display {
   .scene {
     inset: 0 0 auto;
     aspect-ratio: 4 / 3;
-    mask-image: linear-gradient(#000 62%, transparent);
+  }
+  .stage-art::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 9;
+    aspect-ratio: 4 / 3;
+    background: linear-gradient(transparent 62%, #0c0d10);
   }
   .menu {
     inset: calc(100% + 10px) 0 auto;
@@ -1377,6 +1384,15 @@ h2.display {
   }
   .hero h1 {
     font-size: min(8vw, 52px);
+  }
+  /* Smaller emblems, so the longest headline stays on the screen while its letters turn. */
+  .flip {
+    --flip-room: 0.58;
+  }
+  .flip-obj {
+    width: 0.72em;
+    height: 0.72em;
+    margin: -0.36em 0 0 -0.36em;
   }
   .quiet-btn {
     height: 48px;

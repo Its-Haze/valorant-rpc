@@ -122,11 +122,11 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
           <span className="sr-only">Show your Valorant agent on your Discord status</span>
           <span className="rise">
             <span key={now.agent} className="headline-line">
-              <FlipText text={now.headline} />
+              <FlipText text={now.headline} intro={now.flips} />
             </span>
           </span>
           <span className="rise rise-1">
-            <FlipText text="with" offset={21} intro="with" /> <AgentChip index={index} onNext={next} />
+            <FlipText text="with" offset={21} /> <AgentChip index={index} onNext={next} />
           </span>
         </h1>
         {children}
@@ -134,8 +134,9 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
 
       <section className="stage rise rise-3" aria-label="Try your status" onPointerEnter={() => (hovering.current = true)} onPointerLeave={() => (hovering.current = false)}>
         <div className="stage-art" aria-hidden>
+          {/* The latest agent lies on top, the one before it right below. */}
           {matches.map((m, i) => (
-            <div key={m.agent} className="scene" data-on={i === index}>
+            <div key={m.agent} className="scene" data-on={i === index} style={{ zIndex: matches.length - ((index - i + matches.length) % matches.length) }}>
               {i <= loadedTo && (
                 <>
                   <Image src={m.splash} alt="" width={1920} height={1080} sizes="(min-width: 1160px) 1120px, 100vw" quality={92} loading="eager" />
