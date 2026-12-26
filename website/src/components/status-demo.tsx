@@ -36,6 +36,7 @@ const clock = (total: number) => {
 // The headline, the art and the status always name the same agent.
 export function StatusDemo({ children }: { children: React.ReactNode }) {
   const [index, setIndex] = useState(0);
+  const [loadedTo, setLoadedTo] = useState(2);
   const [cardIndex, setCardIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [situation, setSituation] = useState<Situation>("in-match");
@@ -81,8 +82,9 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
       card.current?.querySelector<HTMLElement>(`[data-part="${open}"]`)?.focus();
       setOpen(null);
     };
+    // Anywhere closes it, the card's own background too. Only the menu and the parts you can click keep it.
     const onPointer = (e: PointerEvent) => {
-      if (!card.current?.contains(e.target as Node)) setOpen(null);
+      if (!(e.target as Element).closest("#part-menu, [data-part]")) setOpen(null);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -93,9 +95,16 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
   }, [open]);
 
   const now = matches[index];
+  // Big pictures load two agents ahead and then stay, so fast clicking never shows an empty stage.
+  if (index + 2 > loadedTo) setLoadedTo(index + 2);
   const { details, state, large, small } = buildPresence(templates, situation, now, look, playerCards[cardIndex]);
   const since = (situation === "in-match" ? now.seconds : situations.find((s) => s.value === situation)!.seconds) + elapsed;
 
+  // Without a rank two of these can read the same, so each text is offered once.
+  const tokens = tokensFor(situation, now, look);
+  const options = ideas[situation]
+    .map((idea) => ({ idea, line: renderLine(idea, tokens) }))
+    .filter((o, i, all) => all.findIndex((other) => other.line === o.line) === i);
   const write = (line: Line, text: string) => setTemplates({ ...templates, [situation]: { ...templates[situation], [line]: text } });
 
   const part = (name: Part) => ({
@@ -110,12 +119,15 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
     <>
       <section className="hero" id="top">
         <h1 className="display">
-          <span className="sr-only">Show your friends which agent you&apos;re playing in Valorant</span>
+          <span className="sr-only">Show your Valorant agent on your Discord status</span>
           <span className="rise">
-            <FlipText text="Show your friends" intro="friends" />
+            <span key={now.agent} className="headline-line">
+              {/* Letters turn on their own once, when the page opens. Nothing has moved on while loadedTo is 2. */}
+              <FlipText text={now.headline} intro={loadedTo === 2 ? "ranked" : undefined} />
+            </span>
           </span>
           <span className="rise rise-1">
-            <FlipText text="you're playing" offset={15} /> <AgentChip index={index} onNext={next} />
+            <FlipText text="with" offset={21} /> <AgentChip index={index} onNext={next} />
           </span>
         </h1>
         {children}
@@ -123,10 +135,15 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
 
       <section className="stage rise rise-3" aria-label="Try your status" onPointerEnter={() => (hovering.current = true)} onPointerLeave={() => (hovering.current = false)}>
         <div className="stage-art" aria-hidden>
+          {/* The latest agent lies on top, the one before it right below. */}
           {matches.map((m, i) => (
-            <div key={m.agent} className="scene" data-on={i === index}>
-              <Image src={m.splash} alt="" width={1920} height={1080} sizes="(min-width: 1160px) 1120px, 100vw" quality={92} loading={i < 2 ? "eager" : "lazy"} />
-              <Image src={m.portrait} alt="" width={2048} height={1860} sizes="(min-width: 1160px) 1145px, 125vw" loading={i < 2 ? "eager" : "lazy"} className="scene-agent" />
+            <div key={m.agent} className="scene" data-on={i === index} style={{ zIndex: matches.length - ((index - i + matches.length) % matches.length) }}>
+              {i <= loadedTo && (
+                <>
+                  <Image src={m.splash} alt="" width={1920} height={1080} sizes="(min-width: 1160px) 1120px, 100vw" quality={92} loading="eager" />
+                  <Image src={m.portrait} alt="" width={2048} height={1860} sizes="(min-width: 1160px) 1145px, 125vw" loading="eager" className="scene-agent" />
+                </>
+              )}
             </div>
           ))}
         </div>
@@ -182,23 +199,11 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
                 )}
                 {(open === "details" || open === "state") && (
                   <div>
-                    {ideas[situation].map((idea) => (
-                      <button key={idea} type="button" aria-pressed={templates[situation][open] === idea} onClick={() => write(open, idea)}>
-                        <b>{renderLine(idea, tokensFor(situation, now, look)) || "Empty line"}</b>
-                        <span>{idea}</span>
+                    {options.map((o) => (
+                      <button key={o.line} type="button" aria-pressed={o.line === (open === "details" ? details : state)} onClick={() => write(open, o.idea)}>
+                        {o.line}
                       </button>
                     ))}
-                    <label className="menu-own">
-                      Or write your own
-                      <input
-                        value={templates[situation][open]}
-                        onChange={(e) => write(open, e.target.value)}
-                        placeholder={defaults[situation][open]}
-                        maxLength={128}
-                        spellCheck={false}
-                        autoComplete="off"
-                      />
-                    </label>
                   </div>
                 )}
               </div>
@@ -228,7 +233,7 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </section>
-      <p className="stage-note">Click the pictures or the text to change them. The app has the same choices.</p>
+      <p className="stage-note">Click the pictures or the text to change them. You can do the same in the app.</p>
     </>
   );
 }

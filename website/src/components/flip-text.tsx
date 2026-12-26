@@ -23,7 +23,8 @@ export function FlipText({ text, offset = 0, intro }: { text: string; offset?: n
       c.dataset.w = String(width);
       c.style.width = `${c.offsetWidth}px`;
       void c.offsetWidth;
-      c.style.width = `${Math.max(width, 0.8 * parseFloat(getComputedStyle(c).fontSize))}px`;
+      const cs = getComputedStyle(c);
+      c.style.width = `${Math.max(width, parseFloat(cs.getPropertyValue("--flip-room")) * parseFloat(cs.fontSize))}px`;
       c.classList.add("on");
       spin(c.querySelector(".spin-obj"));
     };

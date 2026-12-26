@@ -240,6 +240,16 @@ h2.display {
 .hero h1 > .rise + .rise {
   margin-top: 0.1em;
 }
+.headline-line {
+  display: block;
+  animation: headline-line 0.5s var(--ease) backwards;
+}
+@keyframes headline-line {
+  from {
+    opacity: 0;
+    transform: translateY(0.18em);
+  }
+}
 .lede {
   max-width: 34em;
   margin: 26px auto 0;
@@ -292,6 +302,7 @@ h2.display {
   display: inline-block;
 }
 .flip {
+  --flip-room: 0.8;
   position: relative;
   transition: width 0.55s cubic-bezier(0.35, 1.1, 0.4, 1);
 }
@@ -418,6 +429,7 @@ h2.display {
   padding: 28px;
 }
 .stage-art {
+  isolation: isolate;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -429,10 +441,12 @@ h2.display {
   inset: 0;
   overflow: hidden;
   opacity: 0;
-  transition: opacity 1s ease-in-out;
+  /* The old scene stays put until the new one covers it, so the stage never goes dark. */
+  transition: opacity 0s 1.2s;
 }
 .scene[data-on="true"] {
   opacity: 1;
+  transition: opacity 0.6s ease-out;
 }
 .scene img {
   position: absolute;
@@ -620,39 +634,15 @@ h2.display {
 }
 .menu[data-kind="lines"] button {
   display: block;
-  width: 100%;
-  padding: 8px 10px;
-  text-align: left;
-}
-.menu b {
-  display: block;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  width: 100%;
+  padding: 10px;
   font-size: 15px;
   font-weight: 550;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--dc-text);
-}
-.menu-own {
-  display: block;
-  padding: 10px 10px 4px;
-  font-size: 13px;
-  color: var(--dc-soft);
-}
-.menu-own input {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  padding: 9px 12px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 10px;
-  background: #1a1b1e;
-  font-size: 16px;
-  color: var(--dc-text);
-}
-.menu-own input:focus-visible {
-  outline-color: #8dbdff;
-  outline-offset: 0;
 }
 .stage-foot {
   position: relative;
@@ -1372,7 +1362,14 @@ h2.display {
   .scene {
     inset: 0 0 auto;
     aspect-ratio: 4 / 3;
-    mask-image: linear-gradient(#000 62%, transparent);
+  }
+  .stage-art::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 9;
+    aspect-ratio: 4 / 3;
+    background: linear-gradient(transparent 62%, #0c0d10);
   }
   .menu {
     inset: calc(100% + 10px) 0 auto;
@@ -1386,12 +1383,16 @@ h2.display {
     padding: 56px 0 40px;
   }
   .hero h1 {
-    font-size: min(7.3vw, 44px);
+    font-size: min(8vw, 52px);
   }
-  .hero h1 > .rise-1 {
-    display: grid;
-    justify-items: center;
-    gap: 0.14em;
+  /* Smaller emblems, so the longest headline stays on the screen while its letters turn. */
+  .flip {
+    --flip-room: 0.58;
+  }
+  .flip-obj {
+    width: 0.72em;
+    height: 0.72em;
+    margin: -0.36em 0 0 -0.36em;
   }
   .quiet-btn {
     height: 48px;
