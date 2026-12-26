@@ -17,6 +17,7 @@ Part of the same family as haze.sh, odyle.app and aionrpc.app. It started as a c
 - The switch under the card picks the situation (lobby, queue, agent select, match), because the app has a template for each. Aion's switch is for privacy, which this app doesn't have.
 - The status starts on the app's own default text. Any line can be rewritten with tokens, as on the app's Display page.
 - Agents only show during a match, so the headline stops changing in the other situations.
+- Outside a match the status shows a player card, and it moves through six real ones. Pick cards that are cute and well known in the game.
 - Red marks what you can pick on the card. The page itself has no colour of its own.
 - The first feature card compares Valorant's own status with this one, using real screenshots.
 - Art is hotlinked from valorant-api.com through Next's image optimizer, for the reasons in `../docs/adr/0005-hotlink-presence-art.md`.
