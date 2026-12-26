@@ -240,6 +240,16 @@ h2.display {
 .hero h1 > .rise + .rise {
   margin-top: 0.1em;
 }
+.headline-line {
+  display: block;
+  animation: headline-line 0.5s var(--ease) backwards;
+}
+@keyframes headline-line {
+  from {
+    opacity: 0;
+    transform: translateY(0.18em);
+  }
+}
 .lede {
   max-width: 34em;
   margin: 26px auto 0;
@@ -1362,7 +1372,7 @@ h2.display {
     padding: 56px 0 40px;
   }
   .hero h1 {
-    font-size: min(10vw, 52px);
+    font-size: min(8vw, 52px);
   }
   .quiet-btn {
     height: 48px;

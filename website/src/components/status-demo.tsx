@@ -94,6 +94,8 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
   }, [open]);
 
   const now = matches[index];
+  // Only the agent on stage, the one fading out and the one coming next load their big pictures.
+  const near = (i: number) => (i - index + matches.length + 1) % matches.length <= 2;
   const { details, state, large, small } = buildPresence(templates, situation, now, look, playerCards[cardIndex]);
   const since = (situation === "in-match" ? now.seconds : situations.find((s) => s.value === situation)!.seconds) + elapsed;
 
@@ -116,12 +118,14 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
     <>
       <section className="hero" id="top">
         <h1 className="display">
-          <span className="sr-only">Put your Valorant agent on your Discord</span>
+          <span className="sr-only">Show your Valorant agent on your Discord status</span>
           <span className="rise">
-            <FlipText text="Put" /> <AgentChip index={index} onNext={next} />
+            <span key={now.agent} className="headline-line">
+              <FlipText text={now.headline} intro="Floating" />
+            </span>
           </span>
           <span className="rise rise-1">
-            <FlipText text="on your Discord" offset={3} intro="Discord" />
+            <FlipText text="with" offset={21} /> <AgentChip index={index} onNext={next} />
           </span>
         </h1>
         {children}
@@ -131,8 +135,12 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
         <div className="stage-art" aria-hidden>
           {matches.map((m, i) => (
             <div key={m.agent} className="scene" data-on={i === index}>
-              <Image src={m.splash} alt="" width={1920} height={1080} sizes="(min-width: 1160px) 1120px, 100vw" quality={92} loading={i < 2 ? "eager" : "lazy"} />
-              <Image src={m.portrait} alt="" width={2048} height={1860} sizes="(min-width: 1160px) 1145px, 125vw" loading={i < 2 ? "eager" : "lazy"} className="scene-agent" />
+              {near(i) && (
+                <>
+                  <Image src={m.splash} alt="" width={1920} height={1080} sizes="(min-width: 1160px) 1120px, 100vw" quality={92} loading="eager" />
+                  <Image src={m.portrait} alt="" width={2048} height={1860} sizes="(min-width: 1160px) 1145px, 125vw" loading="eager" className="scene-agent" />
+                </>
+              )}
             </div>
           ))}
         </div>
