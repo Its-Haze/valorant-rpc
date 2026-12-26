@@ -13,6 +13,7 @@ import {
   largePicture,
   matches,
   partNames,
+  playerCards,
   renderLine,
   situations,
   smallChoices,
@@ -35,6 +36,7 @@ const clock = (total: number) => {
 // The headline, the art and the status always name the same agent.
 export function StatusDemo({ children }: { children: React.ReactNode }) {
   const [index, setIndex] = useState(0);
+  const [cardIndex, setCardIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [situation, setSituation] = useState<Situation>("in-match");
   const [templates, setTemplates] = useState(defaults);
@@ -47,6 +49,7 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
   // The agent only shows in a match, so asking for the next one goes back to it.
   const next = () => {
     held.current = 0;
+    setCardIndex((i) => (i + 1) % playerCards.length);
     setSituation("in-match");
     setIndex((i) => (i + 1) % matches.length);
     setElapsed(0);
@@ -57,10 +60,14 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
     const t = setInterval(() => {
       if (document.hidden) return;
       setElapsed((s) => s + 1);
-      if (still || open || hovering.current || situation !== "in-match") return;
+      // Outside a match only the player card changes, so the pointer doesn't hold it.
+      const inMatch = situation === "in-match";
+      if (still || open || (inMatch && hovering.current)) return;
       held.current += 1;
       if (held.current < HOLD_SECONDS) return;
       held.current = 0;
+      setCardIndex((i) => (i + 1) % playerCards.length);
+      if (!inMatch) return;
       setIndex((i) => (i + 1) % matches.length);
       setElapsed(0);
     }, 1000);
@@ -86,7 +93,7 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
   }, [open]);
 
   const now = matches[index];
-  const { details, state, large, small } = buildPresence(templates, situation, now, look);
+  const { details, state, large, small } = buildPresence(templates, situation, now, look, playerCards[cardIndex]);
   const since = (situation === "in-match" ? now.seconds : situations.find((s) => s.value === situation)!.seconds) + elapsed;
 
   const write = (line: Line, text: string) => setTemplates({ ...templates, [situation]: { ...templates[situation], [line]: text } });
@@ -157,7 +164,7 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
                   <div>
                     {largeChoices.map((c) => (
                       <button key={c.value} type="button" aria-pressed={look.matchImage === c.value} onClick={() => setLook({ ...look, matchImage: c.value })}>
-                        <Image src={largePicture(c.value, now).src} alt="" width={160} height={160} />
+                        <Image src={largePicture(c.value, now, playerCards[cardIndex]).src} alt="" width={160} height={160} />
                         <span>{c.label}</span>
                       </button>
                     ))}
@@ -209,7 +216,9 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
                   value={s.value}
                   checked={situation === s.value}
                   onChange={() => {
+                    held.current = 0;
                     setSituation(s.value);
+                    setCardIndex((i) => (i + 1) % playerCards.length);
                     setElapsed(0);
                   }}
                 />

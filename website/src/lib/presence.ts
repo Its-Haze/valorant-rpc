@@ -38,7 +38,18 @@ export const rankEmblems = [5, 8, 11, 14, 17, 20, 23, 26, 27].map(tierIcon);
 
 const rank: Picture = { src: tierIcon(25), alt: "Immortal 2" };
 const logo: Picture = { src: "/art/mark.png", alt: "Valorant RPC" };
-const card: Picture = { src: `${MEDIA}/playercards/3432dc3d-47da-4675-67ae-53adb1fdad5e/displayicon.png`, alt: "Your player card" };
+
+// Real player cards people know from the game, shown one after another.
+const playerCard = (name: string, id: string): Picture => ({ src: `${MEDIA}/playercards/${id}/displayicon.png`, alt: `Player card: ${name}` });
+
+export const playerCards: Picture[] = [
+  playerCard("Playzilla Tactibunny", "a78feb94-4e1f-e845-c253-c182d92db9ef"),
+  playerCard("Be Mine: Jett", "bb6ae873-43ec-efb4-3ea6-93ac00a82d4e"),
+  playerCard("Dreamwing Lunari", "a02c5c2c-477f-a672-f634-b6b76d352853"),
+  playerCard("Caffeine Dreams", "59cb1a87-456b-9b1e-acef-3ca613286339"),
+  playerCard("Crying Sage", "a60742e6-418c-365a-9133-7c8e08720bfa"),
+  playerCard("Mystbloom", "bc813b8f-497b-db60-13ce-1f818cbdb865"),
+];
 
 export const situations: { value: Situation; label: string; seconds: number }[] = [
   { value: "in-lobby", label: "Lobby", seconds: 95 },
@@ -100,7 +111,7 @@ export function renderLine(template: string, tokens: Record<string, string>): st
     .replace(/^[\s\-|•·]+|[\s\-|•·]+$/g, "");
 }
 
-export function largePicture(choice: Look["matchImage"], now: Match): Picture {
+export function largePicture(choice: Look["matchImage"], now: Match, card: Picture): Picture {
   return choice === "agent" ? { src: now.icon, alt: now.agent } : card;
 }
 
@@ -108,13 +119,13 @@ export function smallPicture(showRank: boolean): Picture {
   return showRank ? rank : logo;
 }
 
-export function buildPresence(templates: Templates, situation: Situation, now: Match, look: Look) {
+export function buildPresence(templates: Templates, situation: Situation, now: Match, look: Look, card: Picture) {
   const tokens = tokensFor(situation, now, look);
   const line = (l: Line) => renderLine(templates[situation][l] || defaults[situation][l], tokens);
   return {
     details: line("details"),
     state: line("state"),
-    large: largePicture(situation === "in-match" ? look.matchImage : "card", now),
+    large: largePicture(situation === "in-match" ? look.matchImage : "card", now, card),
     small: smallPicture(look.showRank),
   };
 }
