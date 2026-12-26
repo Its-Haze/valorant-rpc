@@ -21,7 +21,7 @@ const shots = [
 
 export default function Guide() {
   return (
-    <article className="guide" id="top">
+    <article className="guide">
       <h1 className="display">How to show Valorant on Discord</h1>
       <p>
         Discord can show that you&apos;re playing Valorant without any extra app. If you want your agent and rank there too, Valorant

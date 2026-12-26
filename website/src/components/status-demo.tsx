@@ -117,7 +117,7 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <section className="hero" id="top">
+      <section className="hero">
         <h1 className="display">
           <span className="sr-only">Discord Rich Presence for Valorant</span>
           <span className="rise">
