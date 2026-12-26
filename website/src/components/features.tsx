@@ -49,11 +49,11 @@ function Updates() {
 export function Features() {
   return (
     <div className="bento">
-      <Card tint="red" wide title="Your agent instead of a logo" text="The same match, with and without the app.">
-        <Compare />
-      </Card>
-      <Card tint="teal" delay={90} title="Updates itself" text="You get a notification and install it from the app.">
+      <Card tint="teal" title="Updates itself" text="You get a notification and install it from the app.">
         <Updates />
+      </Card>
+      <Card tint="red" wide delay={90} title="Your agent instead of a logo" text="The same match, with and without the app.">
+        <Compare />
       </Card>
     </div>
   );

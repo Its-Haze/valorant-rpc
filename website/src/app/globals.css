@@ -620,39 +620,15 @@ h2.display {
 }
 .menu[data-kind="lines"] button {
   display: block;
-  width: 100%;
-  padding: 8px 10px;
-  text-align: left;
-}
-.menu b {
-  display: block;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  width: 100%;
+  padding: 10px;
   font-size: 15px;
   font-weight: 550;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--dc-text);
-}
-.menu-own {
-  display: block;
-  padding: 10px 10px 4px;
-  font-size: 13px;
-  color: var(--dc-soft);
-}
-.menu-own input {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  padding: 9px 12px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 10px;
-  background: #1a1b1e;
-  font-size: 16px;
-  color: var(--dc-text);
-}
-.menu-own input:focus-visible {
-  outline-color: #8dbdff;
-  outline-offset: 0;
 }
 .stage-foot {
   position: relative;

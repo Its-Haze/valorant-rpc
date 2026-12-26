@@ -81,8 +81,9 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
       card.current?.querySelector<HTMLElement>(`[data-part="${open}"]`)?.focus();
       setOpen(null);
     };
+    // Anywhere closes it, the card's own background too. Only the menu and the parts you can click keep it.
     const onPointer = (e: PointerEvent) => {
-      if (!card.current?.contains(e.target as Node)) setOpen(null);
+      if (!(e.target as Element).closest("#part-menu, [data-part]")) setOpen(null);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
@@ -96,6 +97,11 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
   const { details, state, large, small } = buildPresence(templates, situation, now, look, playerCards[cardIndex]);
   const since = (situation === "in-match" ? now.seconds : situations.find((s) => s.value === situation)!.seconds) + elapsed;
 
+  // Without a rank two of these can read the same, so each text is offered once.
+  const tokens = tokensFor(situation, now, look);
+  const options = ideas[situation]
+    .map((idea) => ({ idea, line: renderLine(idea, tokens) }))
+    .filter((o, i, all) => all.findIndex((other) => other.line === o.line) === i);
   const write = (line: Line, text: string) => setTemplates({ ...templates, [situation]: { ...templates[situation], [line]: text } });
 
   const part = (name: Part) => ({
@@ -182,23 +188,11 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
                 )}
                 {(open === "details" || open === "state") && (
                   <div>
-                    {ideas[situation].map((idea) => (
-                      <button key={idea} type="button" aria-pressed={templates[situation][open] === idea} onClick={() => write(open, idea)}>
-                        <b>{renderLine(idea, tokensFor(situation, now, look)) || "Empty line"}</b>
-                        <span>{idea}</span>
+                    {options.map((o) => (
+                      <button key={o.line} type="button" aria-pressed={o.line === (open === "details" ? details : state)} onClick={() => write(open, o.idea)}>
+                        {o.line}
                       </button>
                     ))}
-                    <label className="menu-own">
-                      Or write your own
-                      <input
-                        value={templates[situation][open]}
-                        onChange={(e) => write(open, e.target.value)}
-                        placeholder={defaults[situation][open]}
-                        maxLength={128}
-                        spellCheck={false}
-                        autoComplete="off"
-                      />
-                    </label>
                   </div>
                 )}
               </div>
@@ -228,7 +222,7 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </section>
-      <p className="stage-note">Click the pictures or the text to change them. The app has the same choices.</p>
+      <p className="stage-note">Click the pictures or the text to change them. You can do the same in the app.</p>
     </>
   );
 }
