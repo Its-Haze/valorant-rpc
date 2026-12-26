@@ -428,6 +428,7 @@ h2.display {
   padding: 28px;
 }
 .stage-art {
+  isolation: isolate;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -439,10 +440,13 @@ h2.display {
   inset: 0;
   overflow: hidden;
   opacity: 0;
-  transition: opacity 1s ease-in-out;
+  /* The old scene stays put until the new one covers it, so the stage never goes dark. */
+  transition: opacity 0s 1.2s;
 }
 .scene[data-on="true"] {
+  z-index: 1;
   opacity: 1;
+  transition: opacity 0.6s ease-out;
 }
 .scene img {
   position: absolute;
