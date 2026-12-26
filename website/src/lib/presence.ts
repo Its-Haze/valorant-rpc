@@ -5,16 +5,15 @@ export type Line = "details" | "state";
 export type Part = "large" | "small" | Line;
 export type Templates = Record<Situation, Record<Line, string>>;
 export type Picture = { src: string; alt: string };
-export type Match = { agent: string; headline: string; flips: string; map: string; score: string; seconds: number; icon: string; portrait: string; splash: string };
+export type Match = { agent: string; headline: string; map: string; score: string; seconds: number; icon: string; portrait: string; splash: string };
 export type Look = { matchImage: "agent" | "card"; showRank: boolean };
 
 const MEDIA = "https://media.valorant-api.com";
 
 // Hotlinked like in the app, see docs/adr/0005-hotlink-presence-art.md.
-const match = (agent: string, headline: string, flips: string, agentId: string, map: string, mapId: string, score: string, seconds: number): Match => ({
+const match = (agent: string, headline: string, agentId: string, map: string, mapId: string, score: string, seconds: number): Match => ({
   agent,
   headline,
-  flips,
   map,
   score,
   seconds,
@@ -24,16 +23,15 @@ const match = (agent: string, headline: string, flips: string, agentId: string, 
 });
 
 // The headline reads as one sentence with the agent, like "Staying warm with Phoenix", so each one suits its agent.
-// The word after it is the one whose letters flip into rank emblems.
 export const matches: Match[] = [
-  match("Clove", "Chasing butterflies", "butterflies", "1dbf2edd-4729-0984-3115-daa5eed44993", "Abyss", "224b0a95-48b9-f703-1bd8-67aca101a61f", "8-8", 27 * 60 + 5),
-  match("Jett", "Floating through ranked", "ranked", "add6443a-41bd-e414-f6ad-e58d267f4e95", "Ascent", "7eaecc1b-4337-bbf6-6ab9-04b8f06b3319", "7-4", 18 * 60 + 41),
-  match("Sage", "Healing hearts", "hearts", "569fdd95-4d10-43ab-ca70-79becc718b46", "Icebox", "e2ad5c54-4114-a870-9641-8ea21279579a", "5-2", 11 * 60 + 36),
-  match("Killjoy", "Cozy nights in", "Cozy", "1e58de9c-4950-5125-93e9-a0aee9f98746", "Lotus", "2fe4ed3a-450a-948b-6d6b-e89a78e680a9", "3-1", 6 * 60 + 52),
-  match("Phoenix", "Staying warm", "warm", "eb93336a-449b-9c1b-0a54-a891f7921d69", "Sunset", "92584fbe-486a-b1b2-9faa-39b0f486b498", "10-9", 30 * 60 + 14),
-  match("Gekko", "Cuddling Wingman", "Wingman", "e370fa57-4757-3604-3648-499e1f642d3f", "Split", "d960549e-485c-e861-8d71-aa9d1aed12a2", "6-3", 15 * 60 + 48),
-  match("Omen", "Stargazing", "Stargazing", "8e253930-4c05-31dd-1b6c-968525494517", "Haven", "2bee0dc9-4ffe-519b-1cbd-7fbe763a6047", "12-11", 37 * 60 + 20),
-  match("Reyna", "Stealing hearts", "hearts", "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc", "Pearl", "fd267378-4d1d-484f-ff52-77821ed10dc2", "9-5", 22 * 60 + 8),
+  match("Jett", "Floating through ranked", "add6443a-41bd-e414-f6ad-e58d267f4e95", "Ascent", "7eaecc1b-4337-bbf6-6ab9-04b8f06b3319", "7-4", 18 * 60 + 41),
+  match("Sage", "Healing hearts", "569fdd95-4d10-43ab-ca70-79becc718b46", "Icebox", "e2ad5c54-4114-a870-9641-8ea21279579a", "5-2", 11 * 60 + 36),
+  match("Killjoy", "Cozy nights in", "1e58de9c-4950-5125-93e9-a0aee9f98746", "Lotus", "2fe4ed3a-450a-948b-6d6b-e89a78e680a9", "3-1", 6 * 60 + 52),
+  match("Clove", "Chasing butterflies", "1dbf2edd-4729-0984-3115-daa5eed44993", "Abyss", "224b0a95-48b9-f703-1bd8-67aca101a61f", "8-8", 27 * 60 + 5),
+  match("Phoenix", "Staying warm", "eb93336a-449b-9c1b-0a54-a891f7921d69", "Sunset", "92584fbe-486a-b1b2-9faa-39b0f486b498", "10-9", 30 * 60 + 14),
+  match("Gekko", "Cuddling Wingman", "e370fa57-4757-3604-3648-499e1f642d3f", "Split", "d960549e-485c-e861-8d71-aa9d1aed12a2", "6-3", 15 * 60 + 48),
+  match("Omen", "Stargazing", "8e253930-4c05-31dd-1b6c-968525494517", "Haven", "2bee0dc9-4ffe-519b-1cbd-7fbe763a6047", "12-11", 37 * 60 + 20),
+  match("Reyna", "Stealing hearts", "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc", "Pearl", "fd267378-4d1d-484f-ff52-77821ed10dc2", "9-5", 22 * 60 + 8),
 ];
 
 export const rangeSplash = `${MEDIA}/maps/ee613ee9-28b7-4beb-9666-08db13bb2244/splash.png`;

@@ -122,7 +122,8 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
           <span className="sr-only">Show your Valorant agent on your Discord status</span>
           <span className="rise">
             <span key={now.agent} className="headline-line">
-              <FlipText text={now.headline} intro={now.flips} />
+              {/* Letters turn on their own once, when the page opens. Nothing has moved on while loadedTo is 2. */}
+              <FlipText text={now.headline} intro={loadedTo === 2 ? "ranked" : undefined} />
             </span>
           </span>
           <span className="rise rise-1">
