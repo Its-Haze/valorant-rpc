@@ -116,12 +116,12 @@ export function StatusDemo({ children }: { children: React.ReactNode }) {
     <>
       <section className="hero" id="top">
         <h1 className="display">
-          <span className="sr-only">Show your friends which agent you&apos;re playing in Valorant</span>
+          <span className="sr-only">Put your Valorant agent on your Discord</span>
           <span className="rise">
-            <FlipText text="Show your friends" intro="friends" />
+            <FlipText text="Put" /> <AgentChip index={index} onNext={next} />
           </span>
           <span className="rise rise-1">
-            <FlipText text="you're playing" offset={15} /> <AgentChip index={index} onNext={next} />
+            <FlipText text="on your Discord" offset={3} intro="Discord" />
           </span>
         </h1>
         {children}

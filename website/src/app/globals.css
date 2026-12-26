@@ -1362,12 +1362,7 @@ h2.display {
     padding: 56px 0 40px;
   }
   .hero h1 {
-    font-size: min(7.3vw, 44px);
-  }
-  .hero h1 > .rise-1 {
-    display: grid;
-    justify-items: center;
-    gap: 0.14em;
+    font-size: min(10vw, 52px);
   }
   .quiet-btn {
     height: 48px;

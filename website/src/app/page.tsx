@@ -39,7 +39,7 @@ export default function Home() {
     <>
       <StatusDemo>
         <p className="lede rise rise-2">
-          Valorant RPC is a free Windows app that puts your agent, rank and score on your Discord profile.
+          Valorant RPC is a free Windows app that shows your agent, rank and score while you play.
         </p>
         <div className="actions rise rise-2">
           <DownloadButton size="lg" className="glass-btn--ink" />
