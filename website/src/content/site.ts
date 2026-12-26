@@ -9,7 +9,7 @@ export const links = {
   haze: "https://haze.sh",
   odyle: "https://odyle.app",
   aionRpc: "https://aionrpc.app",
-  leagueRpc: "https://github.com/Its-Haze/league-rpc",
+  leagueRpc: "https://leaguerpc.app",
   kofi: "https://ko-fi.com/itshaze",
 };
 
