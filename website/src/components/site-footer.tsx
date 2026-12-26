@@ -1,8 +1,9 @@
 import Image from "next/image";
-import { links, nav } from "@/content/site";
+import Link from "next/link";
+import { guide, links, nav } from "@/content/site";
 
 const columns = [
-  { title: "Valorant RPC", items: [...nav, { label: "Report a bug", href: links.issues }] },
+  { title: "Valorant RPC", items: [...nav, { label: "Show Valorant on Discord", href: guide }, { label: "Report a bug", href: links.issues }] },
   {
     title: "More from Haze",
     items: [
@@ -26,10 +27,10 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="foot-about">
-        <a href="#top" className="brand">
+        <Link href="/#top" className="brand">
           <Image src="/art/mark.png" alt="" width={32} height={32} />
           Valorant RPC
-        </a>
+        </Link>
         <p>
           Made by <a href={links.haze}>Haze</a>, free and open source. It isn&apos;t affiliated with or endorsed by Riot Games, who own
           Valorant and its artwork.

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { links } from "@/content/site";
+import { guide, links } from "@/content/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: links.site }];
+  return [{ url: links.site }, { url: `${links.site}${guide}` }];
 }

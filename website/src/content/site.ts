@@ -13,8 +13,10 @@ export const links = {
   kofi: "https://ko-fi.com/itshaze",
 };
 
+export const guide = "/show-valorant-on-discord";
+
 export const nav = [
-  { label: "Features", href: "#features" },
-  { label: "Install", href: "#install" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Features", href: "/#features" },
+  { label: "Install", href: "/#install" },
+  { label: "FAQ", href: "/#faq" },
 ];
