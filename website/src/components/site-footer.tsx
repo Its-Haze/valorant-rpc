@@ -1,5 +1,4 @@
-import Image from "next/image";
-import Link from "next/link";
+import { BrandLink } from "@/components/brand-link";
 import { guide, links, nav } from "@/content/site";
 
 const columns = [
@@ -27,10 +26,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="foot-about">
-        <Link href="/#top" className="brand">
-          <Image src="/art/mark.png" alt="" width={32} height={32} />
-          Valorant RPC
-        </Link>
+        <BrandLink />
         <p>
           Made by <a href={links.haze}>Haze</a>, free and open source. It isn&apos;t affiliated with or endorsed by Riot Games, who own
           Valorant and its artwork.
