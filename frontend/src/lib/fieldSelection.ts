@@ -98,7 +98,11 @@ function spanAt(steps: Step[], x: number, y: number): Span {
 }
 
 /** Selects with the mouse, from where it was pressed until it is let go. */
-export function selectWithMouse(field: HTMLElement, down: { clientX: number; clientY: number; shiftKey: boolean; detail: number }) {
+export function selectWithMouse(
+  field: HTMLElement,
+  down: { clientX: number; clientY: number; shiftKey: boolean; detail: number },
+  onRelease: (e: MouseEvent) => void,
+) {
   const steps = stepsOf(field);
   const pressed = spanAt(steps, down.clientX, down.clientY);
   const before = down.shiftKey ? selectedSpan(field) : null;
@@ -124,7 +128,11 @@ export function selectWithMouse(field: HTMLElement, down: { clientX: number; cli
   let dragging = false;
   const stop = () => {
     document.removeEventListener("mousemove", move);
-    document.removeEventListener("mouseup", stop);
+    document.removeEventListener("mouseup", release);
+  };
+  const release = (e: MouseEvent) => {
+    stop();
+    onRelease(e);
   };
   const move = (e: MouseEvent) => {
     if (!(e.buttons & 1) || !field.isConnected) return stop();
@@ -132,7 +140,7 @@ export function selectWithMouse(field: HTMLElement, down: { clientX: number; cli
     if (dragging) extend(spanAt(stepsOf(field), e.clientX, e.clientY));
   };
   document.addEventListener("mousemove", move);
-  document.addEventListener("mouseup", stop);
+  document.addEventListener("mouseup", release);
 }
 
 const isSpace = (step: Step) => /\s/.test(step.char);

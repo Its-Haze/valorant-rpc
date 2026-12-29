@@ -130,8 +130,17 @@ export function PillField({ initial, onChange, onCommit, values, handle, label, 
         onMouseDown={(e) => {
           if (e.button !== 0) return;
           e.preventDefault();
-          e.currentTarget.focus();
-          selectWithMouse(e.currentTarget, e);
+          const el = e.currentTarget;
+          el.focus();
+          // A pill's x works on release, so a drag can still start there.
+          const x = (e.target as Element).closest("[data-remove]");
+          const down = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey && !x, detail: x ? 1 : e.detail };
+          selectWithMouse(el, down, (up) => {
+            if (!x || !el.contains(x) || !x.contains(up.target as Node)) return;
+            const index = stepsOf(el).findIndex((step) => step.pill?.contains(x));
+            select(el, index, index + 1);
+            removeSelected(el);
+          });
         }}
         onCopy={(e) => {
           e.preventDefault();
@@ -184,7 +193,10 @@ function pillElement(name: string, values: Values): HTMLElement {
 function fill(pill: HTMLElement, values: Values) {
   const name = pill.dataset.pill!;
   pill.title = pillLabel(name);
-  pill.textContent = values[name] ?? pillLabel(name);
+  const remove = document.createElement("span");
+  remove.dataset.remove = "";
+  remove.title = `Remove the ${pillLabel(name).toLowerCase()}`;
+  pill.replaceChildren(values[name] ?? pillLabel(name), remove);
 }
 
 // Deletes what is selected, along with a dot it would leave dangling.
