@@ -48,7 +48,7 @@ export function ImageOptions({ cfg, part, slot, ctx, onSave, onDone }: ImageOpti
   return (
     <PartMenu
       label={PART_LABELS[part]}
-      width="w-108"
+      width={slot.options.length > 4 ? "w-[33.5rem]" : "w-108"}
       onReset={() => pick(defaultSource)}
       isDefault={selected === defaultSource}
     >

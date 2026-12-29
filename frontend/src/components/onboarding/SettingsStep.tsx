@@ -10,7 +10,8 @@ export interface SettingsStepProps {
 }
 
 // Onboarding's settings screen. Two preview cards, not one: the art and the
-// match detail read differently in a match than they do in the client.
+// match detail read differently in a match than they do in the client. Both
+// edit the one status that applies everywhere.
 export function SettingsStep({ cfg, applyPatch }: SettingsStepProps) {
   const showRank = cfg.display.default.show_rank;
   const showStats = cfg.display.default.show_stats;
@@ -61,11 +62,11 @@ export function SettingsStep({ cfg, applyPatch }: SettingsStepProps) {
       <div className="border-border flex flex-col gap-3 border-t pt-4">
         <div className="flex flex-col gap-2">
           <span className="text-muted text-xs font-semibold tracking-wide uppercase">In a match</span>
-          <StatusEditor cfg={cfg} ctx="in-match" applyPatch={applyPatch} />
+          <StatusEditor cfg={cfg} ctx="in-match" scope="everywhere" applyPatch={applyPatch} />
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-muted text-xs font-semibold tracking-wide uppercase">In client</span>
-          <StatusEditor cfg={cfg} ctx="in-client" applyPatch={applyPatch} />
+          <StatusEditor cfg={cfg} ctx="in-client" scope="everywhere" applyPatch={applyPatch} />
         </div>
       </div>
     </div>

@@ -15,9 +15,18 @@ describe("imageSlot", () => {
     expect(match).toEqual({ ...cfg.display, match_image: own });
   });
 
+  it("edits one image for the whole game when nothing is set per situation", () => {
+    const cfg = DefaultConfig();
+    const own = { source: CUSTOM_IMAGE, url: "https://example.com/a.gif" };
+    expect(imageSlot("large_image", "everywhere").set(cfg, own)).toEqual({
+      everywhere: { ...cfg.everywhere, image: own },
+    });
+  });
+
   it("starts every setting on its first option", () => {
     const cfg = DefaultConfig();
     for (const slot of [
+      imageSlot("large_image", "everywhere"),
       imageSlot("large_image", "in-lobby"),
       imageSlot("large_image", "in-match"),
       imageSlot("small_image", "in-match"),

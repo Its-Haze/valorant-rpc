@@ -7,16 +7,11 @@ import (
 	"github.com/its-haze/valorant-rpc/internal/presence/template"
 )
 
-func TestDefaultConfig_ShipsEveryPresenceTemplate(t *testing.T) {
+func TestDefaultConfig_HasAnEntryForEverySituation(t *testing.T) {
 	got := DefaultConfig().Presence.Templates
 	for _, ctx := range template.Contexts() {
-		pair, ok := got[string(ctx)]
-		if !ok {
-			t.Fatalf("no default template for context %q", ctx)
-		}
-		wantD, wantS := template.Default(ctx)
-		if pair.Details != wantD || pair.State != wantS {
-			t.Errorf("context %q = %+v, want {%q %q}", ctx, pair, wantD, wantS)
+		if pair, ok := got[string(ctx)]; !ok || pair != (TemplatePair{}) {
+			t.Errorf("context %q = %+v (present: %v), want an entry that overrides nothing", ctx, pair, ok)
 		}
 	}
 }

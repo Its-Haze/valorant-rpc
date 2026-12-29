@@ -99,11 +99,34 @@ func RenderPair(ctx Context, overrideDetails, overrideState string, data map[str
 // Render substitutes each {token} in tmpl from data. Unknown tokens stay literal
 // and come back by name; a missing or empty known token collapses with its seam.
 func Render(ctx Context, tmpl string, data map[string]string) (string, []string) {
-	known := map[string]bool{}
-	for _, t := range knownTokens[ctx] {
-		known[t] = true
-	}
+	return render(tokenSet(ctx), tmpl, data)
+}
 
+// RenderShared renders text written for every context at once. It is empty
+// where the text names a token only other contexts carry, because "on {map}"
+// without a map is no use in a lobby.
+func RenderShared(ctx Context, tmpl string, data map[string]string) (string, []string) {
+	here, anywhere := tokenSet(ctx), tokenSet(order...)
+	for _, m := range tokenRe.FindAllStringSubmatch(tmpl, -1) {
+		if name := m[1]; anywhere[name] && !here[name] {
+			return "", nil
+		}
+	}
+	return render(here, tmpl, data)
+}
+
+// tokenSet is every token at least one of ctxs carries.
+func tokenSet(ctxs ...Context) map[string]bool {
+	known := map[string]bool{}
+	for _, ctx := range ctxs {
+		for _, t := range knownTokens[ctx] {
+			known[t] = true
+		}
+	}
+	return known
+}
+
+func render(known map[string]bool, tmpl string, data map[string]string) (string, []string) {
 	var unknown []string
 	seen := map[string]bool{}
 

@@ -102,7 +102,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Can I change the images Discord shows?",
         answer:
-          "Yes, click either image on the Display page. Use your player card, the Valorant logo, or paste a link to your own image or GIF. It has to be a link because Discord doesn't take files from your PC. The picture during a match is its own choice, under In a match.",
+          "Yes, click either image on the Display page. Use your player card, the Valorant logo, or paste a link to your own image or GIF. It has to be a link because Discord doesn't take files from your PC. Want a different one during a match? Turn on Change it for each situation.",
       },
       {
         question: "Can I change the app name Discord shows?",

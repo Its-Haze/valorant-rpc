@@ -1,5 +1,5 @@
 import type { Config, ImageChoice } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
-import type { PresenceContext } from "./presenceContexts";
+import type { Scope } from "./presenceContexts";
 
 // The image sources, pinned on the Go side by internal/config/images.go.
 export const AUTO_IMAGE = "auto";
@@ -14,7 +14,7 @@ export interface ImageOption {
 
 /** One image setting: its choices, default first, and how to read and write it. */
 export interface ImageSlot {
-  /** Where the setting applies, since the card shows one situation at a time. */
+  /** Where the setting applies, or what an automatic choice does. */
   hint: string;
   options: ImageOption[];
   get: (cfg: Config) => ImageChoice;
@@ -25,16 +25,25 @@ const CARD: ImageOption = { source: "player_card", label: "Your player card" };
 const LOGO: ImageOption = { source: LOGO_IMAGE, label: "Valorant logo" };
 const OWN: ImageOption = { source: CUSTOM_IMAGE, label: "Your own" };
 
+const SAME: ImageOption = { source: "same", label: "Same as everywhere" };
+
+const EVERYWHERE: ImageSlot = {
+  hint: "Automatic is your agent during a match, and your player card the rest of the time.",
+  options: [{ source: AUTO_IMAGE, label: "Automatic" }, CARD, LOGO, OWN],
+  get: (cfg) => cfg.everywhere.image,
+  set: (cfg, image) => ({ everywhere: { ...cfg.everywhere, image } }),
+};
+
 const MAIN: ImageSlot = {
   hint: "Used everywhere except during a match.",
-  options: [CARD, LOGO, OWN],
+  options: [SAME, CARD, LOGO, OWN],
   get: (cfg) => cfg.display.main_image,
   set: (cfg, main_image) => ({ display: { ...cfg.display, main_image } }),
 };
 
 const MATCH: ImageSlot = {
   hint: "Used during a match. If your agent can't be read, your card shows instead.",
-  options: [{ source: "agent", label: "Agent you're playing" }, CARD, LOGO, OWN],
+  options: [SAME, { source: "agent", label: "Agent you're playing" }, CARD, LOGO, OWN],
   get: (cfg) => cfg.display.match_image,
   set: (cfg, match_image) => ({ display: { ...cfg.display, match_image } }),
 };
@@ -57,9 +66,10 @@ const BADGE: ImageSlot = {
   }),
 };
 
-export function imageSlot(part: "large_image" | "small_image", ctx: PresenceContext): ImageSlot {
+export function imageSlot(part: "large_image" | "small_image", scope: Scope): ImageSlot {
   if (part === "small_image") return BADGE;
-  return ctx === "in-match" ? MATCH : MAIN;
+  if (scope === "everywhere") return EVERYWHERE;
+  return scope === "in-match" ? MATCH : MAIN;
 }
 
 // cfg as it would be with source picked, for drawing that choice's tile.

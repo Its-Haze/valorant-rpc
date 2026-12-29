@@ -224,6 +224,7 @@ func TestApp_RenderTemplatePreview_EmptyMapUsesSampleData(t *testing.T) {
 // displayConfig is the default settings with what a display preview depends on.
 func displayConfig(showRank, showStats bool, matchImage string) config.Config {
 	cfg := *config.DefaultConfig()
+	cfg.PerSituation = true
 	cfg.Display.Default.ShowRank, cfg.Display.Default.ShowStats = showRank, showStats
 	cfg.Display.MatchImage.Source = matchImage
 	return cfg

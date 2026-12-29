@@ -1,3 +1,4 @@
+import type { Scope } from "./presenceContexts";
 import type { Config, TemplatePair } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
 
 // Pure patch builders for the global display defaults, shared by the Display
@@ -18,12 +19,18 @@ export function withShowKills(cfg: Config, enabled: boolean): Partial<Config> {
 /** One of the two lines Discord shows under the app name. */
 export type Line = keyof TemplatePair;
 
-export function withLine(cfg: Config, context: string, line: Line, text: string): Partial<Config> {
-  const before = cfg.presence.templates?.[context] ?? { details: "", state: "" };
+/** The text set for scope. Blank follows everywhere, or the game itself. */
+export function lineText(cfg: Config, scope: Scope, line: Line): string {
+  return scope === "everywhere" ? cfg.everywhere[line] : (cfg.presence.templates?.[scope]?.[line] ?? "");
+}
+
+export function withLine(cfg: Config, scope: Scope, line: Line, text: string): Partial<Config> {
+  if (scope === "everywhere") return { everywhere: { ...cfg.everywhere, [line]: text } };
+  const before = cfg.presence.templates?.[scope] ?? { details: "", state: "" };
   return {
     presence: {
       ...cfg.presence,
-      templates: { ...cfg.presence.templates, [context]: { ...before, [line]: text } },
+      templates: { ...cfg.presence.templates, [scope]: { ...before, [line]: text } },
     },
   };
 }

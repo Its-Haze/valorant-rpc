@@ -3,13 +3,14 @@ package config
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/its-haze/valorant-rpc/internal/presence/template"
 	"github.com/its-haze/valorant-rpc/pkg/constants"
 )
 
 // CurrentSchemaVersion is the version stamped on every config the app writes.
-const CurrentSchemaVersion = 2
+const CurrentSchemaVersion = 3
 
 // Config is the versioned settings tree. It is persisted as JSON and edited
 // through the GUI; nothing reads settings from CLI flags.
@@ -19,10 +20,23 @@ type Config struct {
 	Theme              string `json:"theme"`               // system | light | dark
 	OnboardingComplete bool   `json:"onboarding_complete"` // first-run walkthrough finished
 
+	// PerSituation turns on the overrides for single situations: the templates
+	// and the main and match images. They are kept while it is off.
+	PerSituation bool             `json:"per_situation"`
+	Everywhere   EverywhereConfig `json:"everywhere"`
+
 	Display  DisplayConfig  `json:"display"`
 	Presence PresenceConfig `json:"presence"`
 	Behavior BehaviorConfig `json:"behavior"`
 	Advanced AdvancedConfig `json:"advanced"`
+}
+
+// EverywhereConfig is the status that stays the same in every situation. A
+// blank line, or an automatic image, follows what the player is doing.
+type EverywhereConfig struct {
+	Image   ImageChoice `json:"image"`
+	Details string      `json:"details"`
+	State   string      `json:"state"`
 }
 
 // DisplayConfig holds what presence shows.
@@ -47,7 +61,7 @@ type DisplayDefaults struct {
 // PresenceConfig holds presence-wide text settings.
 type PresenceConfig struct {
 	ShowInClient bool                    `json:"show_in_client"` // presence while sitting in the client
-	Templates    map[string]TemplatePair `json:"templates"`      // per-context text, keyed by context
+	Templates    map[string]TemplatePair `json:"templates"`      // per-context text, keyed by context; blank is the same as everywhere
 }
 
 // TemplatePair is the editable text for one presence context: the two lines
@@ -77,15 +91,16 @@ func DefaultConfig() *Config {
 		DiscordAppID:       constants.DiscordAppIDDefault,
 		Theme:              ThemeSystem,
 		OnboardingComplete: false,
+		Everywhere:         EverywhereConfig{Image: ImageChoice{Source: ImageAuto}},
 		Display: DisplayConfig{
 			Default:    DisplayDefaults{ShowRank: true, ShowStats: true, ShowKills: false},
-			MainImage:  ImageChoice{Source: ImagePlayerCard},
-			MatchImage: ImageChoice{Source: ImageAgent},
+			MainImage:  ImageChoice{Source: ImageSame},
+			MatchImage: ImageChoice{Source: ImageSame},
 			Badge:      ImageChoice{Source: ImageAuto},
 		},
 		Presence: PresenceConfig{
 			ShowInClient: true,
-			Templates:    defaultTemplates(),
+			Templates:    blankTemplates(),
 		},
 		Behavior: BehaviorConfig{
 			LaunchAtStartup: true,
@@ -99,15 +114,45 @@ func DefaultConfig() *Config {
 	}
 }
 
-// defaultTemplates returns the built-in per-context presence templates. Every
-// entry renders to the string the app produced before templates were editable.
-func defaultTemplates() map[string]TemplatePair {
+// blankTemplates has an entry for every context, none of them overriding
+// anything, so the GUI always has one to show and edit.
+func blankTemplates() map[string]TemplatePair {
 	m := make(map[string]TemplatePair, len(template.Contexts()))
 	for _, ctx := range template.Contexts() {
-		d, s := template.Default(ctx)
-		m[string(ctx)] = TemplatePair{Details: d, State: s}
+		m[string(ctx)] = TemplatePair{}
 	}
 	return m
+}
+
+// RenderText renders both lines for ctx against data, and returns the unknown
+// tokens in them. The override for ctx wins if those are on, then the text set
+// for everywhere, then the built-in text.
+func (c *Config) RenderText(ctx template.Context, data map[string]string) (details, state string, unknown []string) {
+	var own TemplatePair
+	if c.PerSituation {
+		own = c.Presence.Templates[string(ctx)]
+	}
+	details, state, unknown = template.RenderPair(ctx, own.Details, own.State, data)
+
+	shared := func(line *string, own, text string) {
+		if own != "" || text == "" {
+			return
+		}
+		out, names := template.RenderShared(ctx, text, data)
+		for _, name := range names {
+			if !slices.Contains(unknown, name) {
+				unknown = append(unknown, name)
+			}
+		}
+		// Text that says nothing here, like a rank in unrated, leaves the
+		// built-in line in place.
+		if out != "" {
+			*line = out
+		}
+	}
+	shared(&details, own.Details, c.Everywhere.Details)
+	shared(&state, own.State, c.Everywhere.State)
+	return details, state, unknown
 }
 
 // Bounds for the numeric settings. Shared by Validate and clamp so the
@@ -196,7 +241,7 @@ func (c *Config) clamp() {
 	}
 	// Backfill any context the file is missing so the GUI always has an entry
 	// to show and edit; never touch one the user already set.
-	for k, v := range defaultTemplates() {
+	for k, v := range blankTemplates() {
 		if _, ok := c.Presence.Templates[k]; !ok {
 			c.Presence.Templates[k] = v
 		}

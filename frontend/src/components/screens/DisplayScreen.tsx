@@ -6,8 +6,9 @@ import { PRESENCE_CONTEXT_LABELS, PRESENCE_CONTEXTS } from "../../lib/presenceCo
 import { StatusEditor } from "../StatusEditor";
 import { Field, SettingsCard, Tabs, Toggle } from "../ui";
 
-// The Display section: the status itself, clickable, with one tab per
-// presence context, and the toggles that apply to all of them.
+// The Display section: the status itself, clickable, and the toggles. One
+// status covers the whole game, and the tabs for single situations stay out of
+// the way until they are asked for.
 export function DisplayScreen() {
   const { cfg, error, applyPatch } = useSettings();
   const defaults = useDefaultConfig();
@@ -15,6 +16,9 @@ export function DisplayScreen() {
   if (!cfg) {
     return <p className="text-muted text-sm">Loading settings…</p>;
   }
+
+  // Shown as a match, where an automatic status has the most in it.
+  const everywhere = <StatusEditor cfg={cfg} ctx="in-match" scope="everywhere" applyPatch={applyPatch} />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -24,16 +28,41 @@ export function DisplayScreen() {
       <SettingsCard
         icon={LayoutTemplate}
         title="Your status"
-        description="Click an image or a line to change it. Each situation has its own text."
+        description={
+          cfg.per_situation
+            ? "Click an image or a line to change it. Everywhere covers the whole game, and the other tabs can differ from it."
+            : "Click an image or a line to change it. It stays the same through the whole game."
+        }
       >
-        <Tabs
-          defaultValue="in-match"
-          items={PRESENCE_CONTEXTS.map((ctx) => ({
-            value: ctx,
-            label: PRESENCE_CONTEXT_LABELS[ctx],
-            content: <StatusEditor cfg={cfg} ctx={ctx} applyPatch={applyPatch} />,
-          }))}
-        />
+        {cfg.per_situation ? (
+          <Tabs
+            defaultValue="everywhere"
+            items={[
+              { value: "everywhere", label: "Everywhere", content: everywhere },
+              ...PRESENCE_CONTEXTS.map((ctx) => ({
+                value: ctx,
+                label: PRESENCE_CONTEXT_LABELS[ctx],
+                content: <StatusEditor cfg={cfg} ctx={ctx} scope={ctx} applyPatch={applyPatch} />,
+              })),
+            ]}
+          />
+        ) : (
+          everywhere
+        )}
+        <Field
+          id="per-situation"
+          label="Change it for each situation"
+          hint="For a different status in a lobby, in queue or in a match"
+          onReset={() => void applyPatch({ per_situation: false })}
+          isDefault={!cfg.per_situation}
+        >
+          <Toggle
+            id="per-situation"
+            checked={cfg.per_situation}
+            onCheckedChange={(v) => void applyPatch({ per_situation: v })}
+            label="Change it for each situation"
+          />
+        </Field>
       </SettingsCard>
 
       <SettingsCard

@@ -11,6 +11,9 @@ export const PRESENCE_CONTEXTS = [
 
 export type PresenceContext = (typeof PRESENCE_CONTEXTS)[number];
 
+/** What an edit applies to: the whole game, or one situation. */
+export type Scope = "everywhere" | PresenceContext;
+
 export const PRESENCE_CONTEXT_LABELS: Record<PresenceContext, string> = {
   "in-client": "In client",
   "in-lobby": "In lobby",
