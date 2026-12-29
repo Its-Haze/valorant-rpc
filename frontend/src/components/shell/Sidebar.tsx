@@ -1,10 +1,10 @@
-import { Eye, Heart, House, Info, LifeBuoy, MessageCircleQuestion, SlidersHorizontal, Wrench, type LucideIcon } from "lucide-react";
+import { Eye, Globe, Heart, House, Info, LifeBuoy, MessageCircleQuestion, SlidersHorizontal, Wrench, type LucideIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { useStatus } from "../../hooks/useStatus";
 import { useUpdateStatus } from "../../hooks/useUpdateStatus";
 import { summarizeConnection, type ConnectionTone } from "../../lib/connectionStatus";
 import { DiscordIcon, GitHubIcon } from "../icons";
-import { DISCORD_COMMUNITY_URL, GITHUB_REPO_URL, SUPPORT_URL, openExternal } from "../../lib/links";
+import { DISCORD_COMMUNITY_URL, GITHUB_REPO_URL, SUPPORT_URL, WEBSITE_URL, openExternal } from "../../lib/links";
 import { SECTIONS, type Section } from "../../lib/route";
 import { type ThemeSetting } from "../../lib/theme";
 import { ThemePicker } from "../ui";
@@ -107,6 +107,9 @@ export function Sidebar({ active, onNavigate, theme, onThemeChange, themeDisable
       </button>
 
       <div className="border-border flex flex-col gap-2 border-t pt-2">
+        <SidebarLink href={WEBSITE_URL} icon={<Globe className="size-5" />}>
+          Website
+        </SidebarLink>
         <SidebarLink href={DISCORD_COMMUNITY_URL} icon={<DiscordIcon className="size-5" />}>
           Discord
         </SidebarLink>

@@ -221,10 +221,18 @@ func TestApp_RenderTemplatePreview_EmptyMapUsesSampleData(t *testing.T) {
 	}
 }
 
+// displayConfig is the default settings with what a display preview depends on.
+func displayConfig(showRank, showStats bool, matchImage string) config.Config {
+	cfg := *config.DefaultConfig()
+	cfg.Display.Default.ShowRank, cfg.Display.Default.ShowStats = showRank, showStats
+	cfg.Display.MatchImage.Source = matchImage
+	return cfg
+}
+
 func TestApp_GetDisplayPreview_ShowsScoreWhenStatsEnabled(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	got, err := a.GetDisplayPreview("in-match", config.TemplatePair{}, true, true, config.MatchImageAgent)
+	got, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent))
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -236,7 +244,7 @@ func TestApp_GetDisplayPreview_ShowsScoreWhenStatsEnabled(t *testing.T) {
 func TestApp_GetDisplayPreview_HidesScoreWhenStatsDisabled(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	got, err := a.GetDisplayPreview("in-match", config.TemplatePair{}, true, false, config.MatchImageAgent)
+	got, err := a.GetDisplayPreview("in-match", displayConfig(true, false, config.ImageAgent))
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -248,7 +256,7 @@ func TestApp_GetDisplayPreview_HidesScoreWhenStatsDisabled(t *testing.T) {
 func TestApp_GetDisplayPreview_HidesRankWhenDisabled(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	got, err := a.GetDisplayPreview("in-client", config.TemplatePair{}, false, true, config.MatchImageAgent)
+	got, err := a.GetDisplayPreview("in-client", displayConfig(false, true, config.ImageAgent))
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -259,7 +267,7 @@ func TestApp_GetDisplayPreview_HidesRankWhenDisabled(t *testing.T) {
 
 func TestApp_GetDisplayPreview_RejectsUnknownContext(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
-	if _, err := a.GetDisplayPreview("bogus", config.TemplatePair{}, true, true, config.MatchImageAgent); err == nil {
+	if _, err := a.GetDisplayPreview("bogus", displayConfig(true, true, config.ImageAgent)); err == nil {
 		t.Fatal("accepted an unknown presence context")
 	}
 }
@@ -269,7 +277,7 @@ func TestApp_GetDisplayPreview_RejectsUnknownContext(t *testing.T) {
 func TestApp_GetDisplayPreview_FallsBackToTheAppIcon(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	got, err := a.GetDisplayPreview("in-match", config.TemplatePair{}, true, true, config.MatchImageAgent)
+	got, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent))
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -279,7 +287,7 @@ func TestApp_GetDisplayPreview_FallsBackToTheAppIcon(t *testing.T) {
 }
 
 // The emblem only replaces the small icon where a real ranked send would
-// swap it in, which is the three contexts whose sample sits in Competitive.
+// swap it in, which is the contexts whose sample sits in Competitive.
 func TestApp_GetDisplayPreview_UsesTheRankEmblemWhereRankedSendsWould(t *testing.T) {
 	cat := fakeCatalogue{testCatalogue(t)}
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{}, WithCatalogue(cat))
@@ -290,10 +298,10 @@ func TestApp_GetDisplayPreview_UsesTheRankEmblemWhereRankedSendsWould(t *testing
 	}
 
 	for ctx, wantEmblem := range map[string]bool{
-		"in-client": false, "in-queue": true, "custom-game": false,
+		"in-client": false, "in-lobby": true, "in-queue": true, "custom-game": false,
 		"agent-select": true, "in-match": true,
 	} {
-		got, err := a.GetDisplayPreview(ctx, config.TemplatePair{}, true, true, config.MatchImageAgent)
+		got, err := a.GetDisplayPreview(ctx, displayConfig(true, true, config.ImageAgent))
 		if err != nil {
 			t.Fatalf("GetDisplayPreview(%s): %v", ctx, err)
 		}
@@ -311,7 +319,7 @@ func TestApp_GetDisplayPreview_UsesTheRankEmblemWhereRankedSendsWould(t *testing
 func TestApp_GetDisplayPreview_DropsTheEmblemWithTheRank(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{}, WithCatalogue(fakeCatalogue{testCatalogue(t)}))
 
-	got, err := a.GetDisplayPreview("in-match", config.TemplatePair{}, false, true, config.MatchImageAgent)
+	got, err := a.GetDisplayPreview("in-match", displayConfig(false, true, config.ImageAgent))
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -414,11 +422,11 @@ func TestApp_PauseDelegatesToPauser(t *testing.T) {
 func TestApp_GetDisplayPreview_ToggleOffDoesNotLeakIntoTheNextCall(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	if _, err := a.GetDisplayPreview("in-match", config.TemplatePair{}, false, false, config.MatchImageAgent); err != nil {
+	if _, err := a.GetDisplayPreview("in-match", displayConfig(false, false, config.ImageAgent)); err != nil {
 		t.Fatalf("GetDisplayPreview with the toggles off: %v", err)
 	}
 
-	got, err := a.GetDisplayPreview("in-match", config.TemplatePair{}, true, true, config.MatchImageAgent)
+	got, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent))
 	if err != nil {
 		t.Fatalf("GetDisplayPreview with the toggles on: %v", err)
 	}
@@ -440,16 +448,16 @@ func TestPreviewArtIsPinned(t *testing.T) {
 	}
 }
 
-// The preview has to follow the match-image setting, not the stored config,
-// or the picture does not change until the screen is reopened.
-func TestGetDisplayPreview_FollowsTheMatchImageArgument(t *testing.T) {
+// The preview has to follow the settings it is given, not the stored ones, or
+// the picture does not change until the screen is reopened.
+func TestGetDisplayPreview_FollowsTheGivenSettings(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{}, WithCatalogue(fakeCatalogue{testCatalogue(t)}))
 
-	agent, err := a.GetDisplayPreview("in-match", config.TemplatePair{}, true, true, config.MatchImageAgent)
+	agent, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent))
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
-	card, err := a.GetDisplayPreview("in-match", config.TemplatePair{}, true, true, config.MatchImageCard)
+	card, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImagePlayerCard))
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}

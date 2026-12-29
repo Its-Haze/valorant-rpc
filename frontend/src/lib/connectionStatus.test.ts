@@ -7,6 +7,7 @@ function snapshot(over: Partial<StatusSnapshot> = {}): StatusSnapshot {
     game_running: true,
     riot_connected: true,
     presence_stalled: false,
+    discord_linked: false,
     discord_connected: true,
     paused: false,
     context: "in-client",

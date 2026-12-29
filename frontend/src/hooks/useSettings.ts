@@ -16,8 +16,12 @@ export interface UseSettingsResult {
   saving: boolean;
   /** Shallow-merges patch onto the current config and persists it. Nested
    * groups (display, presence, ...) must be spread by the caller. */
-  applyPatch: (patch: Partial<Config>) => Promise<void>;
+  applyPatch: (patch: ConfigPatch) => Promise<void>;
 }
+
+/** A patch, or a function that builds one from the newest settings. Use the
+ * function where two writes can come from one render. */
+export type ConfigPatch = Partial<Config> | ((cfg: Config) => Partial<Config>);
 
 interface SettingsState {
   cfg: Config | null;
@@ -44,12 +48,12 @@ export function useSettings(): UseSettingsResult {
   const snapshot = store.useValue();
   const [saving, setSaving] = useState(false);
 
-  async function applyPatch(patch: Partial<Config>) {
+  async function applyPatch(patch: ConfigPatch) {
     // The optimistic set stays synchronous: callers build their nested patch
     // from the rendered cfg, so a later click has to see this one already.
     const current = store.get().cfg;
     if (!current) return;
-    const next: Config = { ...current, ...patch };
+    const next: Config = { ...current, ...(typeof patch === "function" ? patch(current) : patch) };
     store.set({ ...store.get(), cfg: next });
     setSaving(true);
 

@@ -56,6 +56,12 @@ type MenuLookup interface {
 	Read()
 }
 
+// LinkStatus reports whether the Riot account is linked to Discord.
+// *DiscordLink satisfies it.
+type LinkStatus interface {
+	Linked() bool
+}
+
 // presenceMode is what Daemon currently shows on Discord. See ADR-0002.
 type presenceMode int
 
@@ -83,6 +89,11 @@ func WithMenuLookup(m MenuLookup) DaemonOption {
 	return func(d *Daemon) { d.screens = m }
 }
 
+// WithLinkStatus wires the Discord link state the GUI's hint reads.
+func WithLinkStatus(l LinkStatus) DaemonOption {
+	return func(d *Daemon) { d.link = l }
+}
+
 // Daemon owns the Discord and Riot Connection Supervisors and drives Discord
 // presence off their state. Run is the single seam here. See ADR-0002.
 type Daemon struct {
@@ -92,6 +103,7 @@ type Daemon struct {
 	state   *state.Manager
 	agents  AgentLookup
 	screens MenuLookup
+	link    LinkStatus
 	logger  zerolog.Logger
 
 	// catalogue is optional: a Daemon without one still drives presence,
@@ -156,6 +168,10 @@ func (d *Daemon) GameRunning() bool { return d.riot.GameRunning() }
 // PresenceStalled reports a live connection that has never read a presence,
 // which the GUI status view shows instead of a state it cannot vouch for.
 func (d *Daemon) PresenceStalled() bool { return d.riot.PresenceStalled() }
+
+// DiscordLinked reports whether Riot is publishing its own presence next to
+// ours, because the account is linked to Discord.
+func (d *Daemon) DiscordLinked() bool { return d.link != nil && d.link.Linked() }
 
 // LastSent returns the presence the Updater last pushed to Discord.
 func (d *Daemon) LastSent() discord.LastSent { return d.updater.LastSent() }

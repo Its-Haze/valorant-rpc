@@ -5,6 +5,7 @@ import { Browser } from "@wailsio/runtime";
 // target are added under .github/ISSUE_TEMPLATE/ separately.
 export const DISCORD_COMMUNITY_URL = "https://discord.haze.sh";
 export const DISCORD_DEVELOPER_PORTAL_URL = "https://discord.com/developers/applications";
+export const WEBSITE_URL = "https://valorantrpc.app";
 export const GITHUB_REPO_URL = "https://github.com/its-haze/valorant-rpc";
 export const GITHUB_PROFILE_URL = "https://github.com/its-haze";
 export const AUTHOR_WEBSITE_URL = "https://haze.sh";

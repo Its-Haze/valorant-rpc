@@ -65,7 +65,7 @@ The short-lived credential set the remote tier needs, from the local `/entitleme
 Two different things that are often equal and must not be assumed to be. The region comes from `-ares-deployment=` in the client's launch arguments; the glz hostname embeds `{region}-{number}` where the number is not always `1`. Both are read locally, never hardcoded.
 
 **Updater**:
-The single component responsible for every Discord presence send. It debounces rapid state changes into one send, then keeps resending on a heartbeat while that presence is current, with a faster burst right after each real change. Nothing else may touch the Discord connection. See [ADR-0001](./docs/adr/0001-updater-owns-the-heartbeat.md).
+The single component responsible for every Discord presence send. It debounces rapid state changes into one send, then keeps resending on a heartbeat while that presence is current. Nothing else may touch the Discord connection. See [ADR-0001](./docs/adr/0001-updater-owns-the-heartbeat.md).
 _Avoid_: RPCUpdater, presence manager
 
 **App Update**:

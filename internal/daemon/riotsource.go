@@ -28,6 +28,12 @@ type presenceWatcher interface {
 // RiotSourceOption configures a RiotSource.
 type RiotSourceOption func(*RiotSource)
 
+// WithDiscordLink follows the Discord link state for as long as the source is
+// connected.
+func WithDiscordLink(l *DiscordLink) RiotSourceOption {
+	return func(s *RiotSource) { s.link = l }
+}
+
 // RiotSource is the Connector the Riot supervisor drives: it owns the local
 // API connection and feeds every presence it reads into the state manager.
 type RiotSource struct {
@@ -35,6 +41,7 @@ type RiotSource struct {
 	watcher presenceWatcher
 	state   *state.Manager
 	logger  zerolog.Logger
+	link    *DiscordLink // optional
 
 	// now is overridden in tests to drive the stall threshold.
 	now func() time.Time
@@ -71,6 +78,9 @@ func (s *RiotSource) Connect() error {
 		_ = s.client.Disconnect()
 		return err
 	}
+	if s.link != nil {
+		s.link.Start(ctx)
+	}
 	return nil
 }
 
@@ -79,7 +89,12 @@ func (s *RiotSource) Connect() error {
 func (s *RiotSource) Disconnect() error {
 	s.mark(time.Time{}, time.Time{})
 	s.state.Apply(func(st *state.State) { *st = *state.NewState() })
-	return s.client.Disconnect()
+	err := s.client.Disconnect()
+	// After the close, so a late event cannot bring the link state back.
+	if s.link != nil {
+		s.link.Clear()
+	}
+	return err
 }
 
 // IsConnected reports the underlying client's connection.

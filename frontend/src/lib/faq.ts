@@ -1,4 +1,5 @@
 import { AppWindow, EyeOff, Gamepad2, ShieldCheck, type LucideIcon } from "lucide-react";
+import { DISCORD_UNLINK_STEPS } from "./discordLink";
 import { DISCORD_COMMUNITY_URL, DISCORD_DEVELOPER_PORTAL_URL, GITHUB_REPO_URL } from "./links";
 
 export interface FaqLink {
@@ -61,6 +62,12 @@ export const FAQ_GROUPS: FaqGroup[] = [
         links: [{ label: "Ask on Discord", href: DISCORD_COMMUNITY_URL }],
       },
       {
+        question: "Valorant's own status shows instead",
+        answer:
+          `Your Riot account is probably linked to Discord, so Riot shows its own status too and the two keep swapping. To remove the link: ${DISCORD_UNLINK_STEPS.join(" ")} You'll lose Discord features inside the Riot Client, and you can link the two again whenever you like. Not linked and still seeing it? That's a bug.`,
+        links: [{ label: "Ask on Discord", href: DISCORD_COMMUNITY_URL }],
+      },
+      {
         question: "It says it can't reach the Riot Client",
         answer:
           "That means it connected but Riot never sent a presence. Restarting the Riot Client usually sorts it. If it keeps happening, that's a bug worth reporting.",
@@ -91,6 +98,11 @@ export const FAQ_GROUPS: FaqGroup[] = [
         question: "Where are the logs?",
         answer:
           "Help page, Open logs folder. Copy diagnostics is faster and grabs everything I'd ask you for anyway.",
+      },
+      {
+        question: "Can I change the images Discord shows?",
+        answer:
+          "Yes, click either image on the Display page. Use your player card, the Valorant logo, or paste a link to your own image or GIF. It has to be a link because Discord doesn't take files from your PC. The picture during a match is its own choice, under In a match.",
       },
       {
         question: "Can I change the app name Discord shows?",

@@ -1,5 +1,6 @@
 export { Button } from "./Button";
 export { Toggle } from "./Toggle";
+export { Popover } from "./Popover";
 export { Select } from "./Select";
 export type { SelectOption } from "./Select";
 export { Dialog } from "./Dialog";

@@ -1,5 +1,6 @@
 import { useReducer } from "react";
 import type { Config } from "../../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
+import type { ConfigPatch } from "../../hooks/useSettings";
 import { initialOnboarding, isFirstStep, isLastStep, onboardingReducer } from "../../lib/onboarding";
 import { Button } from "../ui";
 import { ClosingStep } from "./ClosingStep";
@@ -10,7 +11,7 @@ import { WelcomeStep } from "./WelcomeStep";
 
 export interface OnboardingFlowProps {
   cfg: Config;
-  applyPatch: (patch: Partial<Config>) => Promise<void>;
+  applyPatch: (patch: ConfigPatch) => Promise<void>;
 }
 
 // Full-screen first-run flow, rendered instead of the app shell until Config.onboarding_complete is set.

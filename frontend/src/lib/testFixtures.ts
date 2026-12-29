@@ -4,12 +4,15 @@ import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/int
 // for defaults (internal/config.DefaultConfig() is), just a fixture shape.
 export function DefaultConfig(): Config {
   return {
-    schema_version: 1,
+    schema_version: 2,
     discord_app_id: "1194034071588851783",
     theme: "system",
     onboarding_complete: false,
     display: {
-      default: { show_rank: true, show_stats: true, show_kills: false, match_image: "agent" },
+      default: { show_rank: true, show_stats: true, show_kills: false },
+      main_image: { source: "player_card", url: "" },
+      match_image: { source: "agent", url: "" },
+      badge: { source: "auto", url: "" },
     },
     presence: {
       show_in_client: true,

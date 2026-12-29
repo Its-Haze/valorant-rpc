@@ -118,30 +118,6 @@ func contains(s, sub string) bool {
 	return false
 }
 
-// Every config written before the agent lookup shipped has no match_image,
-// and an empty enum must land on the default rather than on no art at all.
-func TestClamp_RepairsTheMatchImageSetting(t *testing.T) {
-	for name, given := range map[string]string{
-		"missing from an older file": "",
-		"not a value we know":        "splash",
-	} {
-		c := DefaultConfig()
-		c.Display.Default.MatchImage = given
-		c.clamp()
-
-		if c.Display.Default.MatchImage != MatchImageAgent {
-			t.Errorf("%s: match_image = %q, want %q", name, c.Display.Default.MatchImage, MatchImageAgent)
-		}
-	}
-
-	c := DefaultConfig()
-	c.Display.Default.MatchImage = MatchImageCard
-	c.clamp()
-	if c.Display.Default.MatchImage != MatchImageCard {
-		t.Error("clamp overwrote a deliberate card choice")
-	}
-}
-
 // The kills toggle defaults off, because Riot's 60-to-90-second republish
 // leaves the count behind the scoreboard more often than not.
 func TestDefaultConfig_KillsAreOffByDefault(t *testing.T) {

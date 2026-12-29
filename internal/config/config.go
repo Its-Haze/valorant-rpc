@@ -9,7 +9,7 @@ import (
 )
 
 // CurrentSchemaVersion is the version stamped on every config the app writes.
-const CurrentSchemaVersion = 1
+const CurrentSchemaVersion = 2
 
 // Config is the versioned settings tree. It is persisted as JSON and edited
 // through the GUI; nothing reads settings from CLI flags.
@@ -27,7 +27,10 @@ type Config struct {
 
 // DisplayConfig holds what presence shows.
 type DisplayConfig struct {
-	Default DisplayDefaults `json:"default"`
+	Default    DisplayDefaults `json:"default"`
+	MainImage  ImageChoice     `json:"main_image"`  // the large image outside a match
+	MatchImage ImageChoice     `json:"match_image"` // the large image during one
+	Badge      ImageChoice     `json:"badge"`       // the corner image, everywhere
 }
 
 // DisplayDefaults is the global state for the display settings.
@@ -39,10 +42,6 @@ type DisplayDefaults struct {
 	// republishes the presence every 60 to 90 seconds, so the number is
 	// usually behind the scoreboard.
 	ShowKills bool `json:"show_kills"`
-
-	// MatchImage picks the large art during a match: the agent being played,
-	// or the player card kept from the menus. See MatchImageAgent.
-	MatchImage string `json:"match_image"`
 }
 
 // PresenceConfig holds presence-wide text settings.
@@ -79,7 +78,10 @@ func DefaultConfig() *Config {
 		Theme:              ThemeSystem,
 		OnboardingComplete: false,
 		Display: DisplayConfig{
-			Default: DisplayDefaults{ShowRank: true, ShowStats: true, ShowKills: false, MatchImage: MatchImageAgent},
+			Default:    DisplayDefaults{ShowRank: true, ShowStats: true, ShowKills: false},
+			MainImage:  ImageChoice{Source: ImagePlayerCard},
+			MatchImage: ImageChoice{Source: ImageAgent},
+			Badge:      ImageChoice{Source: ImageAuto},
 		},
 		Presence: PresenceConfig{
 			ShowInClient: true,
@@ -115,18 +117,6 @@ const (
 	MaxUpdateInterval = 10000
 )
 
-// Large-image choices during a match. The agent is read from Valorant's own
-// log, which can stop resolving if Riot renames a log line, so the card is
-// both a preference and the fallback.
-const (
-	MatchImageAgent = "agent"
-	MatchImageCard  = "card"
-)
-
-func validMatchImage(m string) bool {
-	return m == MatchImageAgent || m == MatchImageCard
-}
-
 // Theme values.
 const (
 	ThemeSystem = "system"
@@ -161,8 +151,10 @@ func (c *Config) Validate() error {
 	if !validTheme(c.Theme) {
 		errs = append(errs, fmt.Errorf("theme must be one of %q, %q, %q", ThemeSystem, ThemeLight, ThemeDark))
 	}
-	if !validMatchImage(c.Display.Default.MatchImage) {
-		errs = append(errs, fmt.Errorf("display.default.match_image must be one of %q, %q", MatchImageAgent, MatchImageCard))
+	for _, s := range c.imageSettings() {
+		if err := s.validate(); err != nil {
+			errs = append(errs, err)
+		}
 	}
 	if !validCloseAction(c.Behavior.CloseAction) {
 		errs = append(errs, fmt.Errorf("close_action must be one of %q, %q, %q", CloseAsk, CloseTray, CloseQuit))
@@ -192,10 +184,12 @@ func (c *Config) clamp() {
 	if c.Advanced.UpdateInterval < MinUpdateInterval || c.Advanced.UpdateInterval > MaxUpdateInterval {
 		c.Advanced.UpdateInterval = def.Advanced.UpdateInterval
 	}
-	// Empty here is a file written before the field existed, which is every
-	// config from before the agent lookup shipped.
-	if !validMatchImage(c.Display.Default.MatchImage) {
-		c.Display.Default.MatchImage = def.Display.Default.MatchImage
+	// A config written before these existed has them blank, so this also fills
+	// in their defaults.
+	for _, s := range c.imageSettings() {
+		if s.validate() != nil {
+			s.choice.Source = s.sources[0]
+		}
 	}
 	if c.Presence.Templates == nil {
 		c.Presence.Templates = map[string]TemplatePair{}
