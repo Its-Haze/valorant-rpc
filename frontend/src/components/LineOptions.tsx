@@ -1,8 +1,11 @@
+import { Pencil } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GetTextParts } from "../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
 import type { TextPart } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
-import { lineText, type Line } from "../lib/displayPatch";
+import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
+import { lineText, withLine, type Line } from "../lib/displayPatch";
+import { lineIdeas } from "../lib/lineIdeas";
 import type { PresenceContext, Scope } from "../lib/presenceContexts";
 import { OFFERED_PILLS, pillLabel, situationalPills } from "../lib/textPills";
 import { PART_LABELS } from "./EditableCard";
@@ -17,89 +20,145 @@ export interface LineOptionsProps {
   onPick: (text: string) => void;
 }
 
-// One of the card's lines: either it follows the game, or it is the user's own
-// text. The card above shows the result while they type.
+// One of the card's lines: it follows the game, says one of a few ready-made
+// lines, or is the user's own text. A pen opens any of those to change it, and
+// the card above shows the result while they type.
 export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps) {
-  const value = lineText(cfg, scope, line);
-  const [own, setOwn] = useState(value !== "");
-  // Kept while the menu is open, so a look at the other option loses nothing.
+  // Kept here too, since saving takes a moment.
+  const [value, setValue] = useState(() => lineText(cfg, scope, line));
+  const parts = useTextParts(ctx, cfg);
+  const ideas = lineIdeas(scope, line, parts.map((p) => p.name));
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
-  // The field saves what is left as it closes, which would undo the switch.
-  const following = useRef(!own);
+  // Stays on the list while the menu is open, so trying another line loses nothing.
+  const [own, setOwn] = useState("");
+  const isOwn = value !== "" && !ideas.includes(value);
+  const shownOwn = isOwn ? value : own;
+  const texts = ["", ...ideas, ...(shownOwn ? [shownOwn] : [])];
+  const previews = useDisplayPreviews(ctx, texts.map((text) => ({ ...cfg, ...withLine(cfg, scope, line, text) })));
+  const fallback = scope === "everywhere" ? "the automatic text" : "";
 
-  function choose(next: boolean) {
-    following.current = !next;
-    setOwn(next);
-    onPick(next ? draft : "");
+  function pick(text: string) {
+    if (text === value) return;
+    setOwn(shownOwn);
+    setValue(text);
+    onPick(text);
   }
 
-  const follows =
-    scope === "everywhere"
-      ? { label: "Automatic", hint: "Follows the game, so it always says what you're doing." }
-      : { label: "Same as everywhere", hint: "Shows what you picked under Everywhere." };
+  function edit(text: string) {
+    pick(text);
+    setDraft(text);
+    setEditing(true);
+  }
+
+  // The field saves what was typed as it closes.
+  function back() {
+    setEditing(false);
+    setValue(draft);
+    if (draft === "") setOwn("");
+  }
+
+  if (editing) {
+    return (
+      <PartMenu label={PART_LABELS[line]} width="w-[30rem]" onBack={back}>
+        <OwnText parts={parts} draft={draft} fallback={fallback} onChange={setDraft} onCommit={onPick} />
+      </PartMenu>
+    );
+  }
 
   return (
-    <PartMenu
-      label={PART_LABELS[line]}
-      width="w-[30rem]"
-      aside={
-        <div role="radiogroup" aria-label={PART_LABELS[line]} className="border-border bg-surface-raised flex gap-1 rounded-md border p-0.5">
-          <Choice label={follows.label} active={!own} onPick={() => choose(false)} />
-          <Choice label="Your own text" active={own} onPick={() => choose(true)} />
+    <PartMenu label={PART_LABELS[line]} width="w-88">
+      {previews.length > 0 && parts.length > 0 && (
+        <div role="radiogroup" aria-label={PART_LABELS[line]} className="-mx-2 -mb-1 flex flex-col gap-0.5">
+          {texts.map((text, i) => (
+            <Row
+              key={text}
+              text={previews[i]?.[line] ?? ""}
+              note={text === "" ? (scope === "everywhere" ? "Automatic" : "Same as everywhere") : undefined}
+              active={text === value}
+              onPick={() => pick(text)}
+              onEdit={text === "" ? undefined : () => edit(text)}
+            />
+          ))}
+          {!shownOwn && (
+            <button
+              type="button"
+              onClick={() => edit("")}
+              className="text-muted hover:bg-surface-raised hover:text-text flex items-center rounded-sm py-1 pr-1 pl-2 text-left text-sm font-medium"
+            >
+              <span className="flex-1">Write your own</span>
+              <span className="grid size-7 place-items-center">
+                <Pencil className="size-3.5" aria-hidden />
+              </span>
+            </button>
+          )}
         </div>
-      }
-    >
-      {own ? (
-        <OwnText
-          cfg={cfg}
-          ctx={ctx}
-          draft={draft}
-          fallback={scope === "everywhere" ? "the automatic text" : ""}
-          placeholder="Type something, or click a value to add it"
-          onChange={setDraft}
-          onCommit={(text) => following.current || onPick(text)}
-        />
-      ) : (
-        <p className="text-muted text-xs">{follows.hint}</p>
       )}
+      <FallbackNote text={value} fallback={fallback} />
     </PartMenu>
   );
 }
 
-function Choice({ label, active, onPick }: { label: string; active: boolean; onPick: () => void }) {
+interface RowProps {
+  text: string;
+  note?: string;
+  active: boolean;
+  onPick: () => void;
+  /** Omit for a line that has no text of its own to change. */
+  onEdit?: () => void;
+}
+
+function Row({ text, note, active, onPick, onEdit }: RowProps) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onPick}
-      className={
-        "rounded-sm px-2.5 py-1 text-sm font-medium transition-colors " +
-        (active ? "bg-surface text-accent" : "text-muted hover:text-text")
-      }
-    >
-      {label}
-    </button>
+    <div className={"flex items-center rounded-sm pr-1 " + (active ? "bg-accent-bg-strong" : "hover:bg-surface-raised")}>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={active}
+        onClick={onPick}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-sm py-2 pl-2 text-left text-sm font-medium"
+      >
+        <span className="min-w-0 flex-1 truncate">{text || "\u00a0"}</span>
+        {note && <span className="text-muted pr-1.5 text-xs font-normal">{note}</span>}
+      </button>
+      {onEdit && (
+        <button
+          type="button"
+          title="Change this text"
+          aria-label={`Change "${text}"`}
+          onClick={onEdit}
+          className="text-muted hover:bg-border hover:text-text grid size-7 shrink-0 place-items-center rounded-sm"
+        >
+          <Pencil className="size-3.5" aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function FallbackNote({ text, fallback }: { text: string; fallback: string }) {
+  const missing = fallback ? situationalPills(text) : [];
+  if (missing.length === 0) return null;
+  return (
+    <p className="text-muted text-xs">
+      Where there's no {listNames(missing)}, {fallback} shows instead.
+    </p>
   );
 }
 
 interface OwnTextProps {
-  cfg: Config;
-  ctx: PresenceContext;
+  parts: TextPart[];
   draft: string;
   /** What shows where the text can't. Empty when it always can. */
   fallback: string;
-  placeholder: string;
   onChange: (text: string) => void;
   onCommit: (text: string) => void;
 }
 
-function OwnText({ cfg, ctx, draft, fallback, placeholder, onChange, onCommit }: OwnTextProps) {
-  const parts = useTextParts(ctx, cfg);
+function OwnText({ parts, draft, fallback, onChange, onCommit }: OwnTextProps) {
   const field = useRef<PillFieldHandle>(null);
   const values = useMemo(() => Object.fromEntries(parts.map((p) => [p.name, p.example])), [parts]);
   const offered = OFFERED_PILLS.flatMap((name) => parts.find((p) => p.name === name) ?? []);
-  const missing = fallback ? situationalPills(draft) : [];
 
   return (
     <div className="flex flex-col gap-3">
@@ -110,7 +169,7 @@ function OwnText({ cfg, ctx, draft, fallback, placeholder, onChange, onCommit }:
         values={values}
         handle={field}
         label="Your own text"
-        placeholder={placeholder}
+        placeholder="Type something, or click a value to add it"
       />
       <div role="group" aria-label="Add to your text" className="grid grid-cols-3 gap-1">
         {offered.map((part) => (
@@ -128,11 +187,7 @@ function OwnText({ cfg, ctx, draft, fallback, placeholder, onChange, onCommit }:
           </button>
         ))}
       </div>
-      {missing.length > 0 && (
-        <p className="text-muted text-xs">
-          Where there's no {listNames(missing)}, {fallback} shows instead.
-        </p>
-      )}
+      <FallbackNote text={draft} fallback={fallback} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { RotateCcw } from "lucide-react";
+import { ChevronLeft, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 
 export interface PartMenuProps {
@@ -7,17 +7,28 @@ export interface PartMenuProps {
   /** Omit when one of the options already is the default. */
   onReset?: () => void;
   isDefault?: boolean;
-  /** Sits beside the name, for a choice that covers the whole part. */
-  aside?: ReactNode;
+  /** Set on a second step, for a way back to the first. */
+  onBack?: () => void;
   children: ReactNode;
 }
 
 // The frame around the options of one card part: its name and a way back to
 // the default.
-export function PartMenu({ label, width, onReset, isDefault, aside, children }: PartMenuProps) {
+export function PartMenu({ label, width, onReset, isDefault, onBack, children }: PartMenuProps) {
   return (
     <section aria-label={label} className={`flex max-w-full flex-col gap-3 ${width}`}>
       <div className="flex items-center gap-2">
+        {onBack && (
+          <button
+            type="button"
+            title="Back"
+            aria-label="Back to the choices"
+            onClick={onBack}
+            className="text-muted hover:bg-surface-raised hover:text-text -my-1 -ml-1 grid size-7 place-items-center rounded-sm"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+        )}
         <h3 className="text-sm font-semibold">{label}</h3>
         {onReset && (
           <button
@@ -31,7 +42,6 @@ export function PartMenu({ label, width, onReset, isDefault, aside, children }: 
             <RotateCcw className="size-3.5" />
           </button>
         )}
-        {aside && <div className="ml-auto">{aside}</div>}
       </div>
       {children}
     </section>
