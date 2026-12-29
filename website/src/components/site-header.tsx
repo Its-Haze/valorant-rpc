@@ -21,7 +21,7 @@ export async function SiteHeader() {
           ))}
         </nav>
         <div className="nav-side">
-          <a href={links.github} aria-label={stars ? `GitHub, ${stars} stars` : "GitHub"} className="social-pill nav-github">
+          <a href={links.repo} aria-label={stars ? `GitHub, ${stars} stars` : "GitHub"} className="social-pill nav-github">
             <GitHubIcon />
             {stars ? <span className="social-count" aria-hidden>{formatCompact(stars)}</span> : null}
           </a>

@@ -5,7 +5,6 @@ export const links = {
   issues: "https://github.com/Its-Haze/valorant-rpc/issues",
   discord: "https://discord.haze.sh",
   discordInvite: "zpqgS7cK8k",
-  github: "https://github.com/Its-Haze",
   haze: "https://haze.sh",
   odyle: "https://odyle.app",
   aionRpc: "https://aionrpc.app",
