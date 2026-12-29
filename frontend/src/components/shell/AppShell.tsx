@@ -9,9 +9,9 @@ import { CloseConfirmDialog } from "./CloseConfirmDialog";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { HomeScreen } from "../screens/HomeScreen";
-import { DisplayScreen } from "../screens/DisplayScreen";
-import { BehaviorScreen } from "../screens/BehaviorScreen";
-import { AdvancedScreen } from "../screens/AdvancedScreen";
+import { StatusScreen } from "../screens/StatusScreen";
+import { AppSettingsScreen } from "../screens/AppSettingsScreen";
+import { UpdatesScreen } from "../screens/UpdatesScreen";
 import { FaqScreen } from "../screens/FaqScreen";
 import { HelpScreen } from "../screens/HelpScreen";
 import { AboutScreen } from "../screens/AboutScreen";
@@ -33,7 +33,7 @@ export function AppShell({ theme, onThemeChange, themeDisabled, error }: AppShel
 
   // Raised when the user clicks the update-available toast notification;
   // jumps to the same screen the sidebar's update dot does.
-  useEffect(() => Events.On("navigate:about", () => navigate("about")), [navigate]);
+  useEffect(() => Events.On("navigate:updates", () => navigate("updates")), [navigate]);
 
   return (
     <div className="flex h-full flex-col">
@@ -59,9 +59,9 @@ export function AppShell({ theme, onThemeChange, themeDisabled, error }: AppShel
                   navigation; screens keep no state across a switch anyway. */}
               <div key={section} className="pane-enter">
                 {section === "home" && <HomeScreen />}
-                {section === "display" && <DisplayScreen />}
-                {section === "behavior" && <BehaviorScreen />}
-                {section === "advanced" && <AdvancedScreen />}
+                {section === "status" && <StatusScreen />}
+                {section === "app-settings" && <AppSettingsScreen />}
+                {section === "updates" && <UpdatesScreen />}
                 {section === "faq" && <FaqScreen />}
                 {section === "help" && <HelpScreen />}
                 {section === "about" && <AboutScreen />}

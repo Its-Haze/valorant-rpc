@@ -1,6 +1,6 @@
 package main
 
-// Sized to the tallest, widest screen (Display, with its eight template tabs
+// Sized to the tallest, widest screen (Status, with its eight template tabs
 // and the preview under them) so nothing needs a manual resize to be read.
 const (
 	preferredWindowWidth  = 1280

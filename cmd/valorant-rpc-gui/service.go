@@ -27,9 +27,9 @@ const logLineEvent = "log:line"
 // dialog. Only emitted while close_action is "ask".
 const closeRequestedEvent = "window:close-requested"
 
-// navigateAboutEvent asks the frontend to switch to the About screen. Emitted
+// navigateUpdatesEvent asks the frontend to switch to the Updates screen. Emitted
 // when the user clicks the update-available toast notification.
-const navigateAboutEvent = "navigate:about"
+const navigateUpdatesEvent = "navigate:updates"
 
 // updateReadyNotificationID identifies the toast shown once a new version is
 // first discovered, distinguishing its click handler from future toasts.
@@ -146,7 +146,7 @@ func (s *guiService) GetChangelog(ctx context.Context) string {
 	return s.app.GetChangelog(ctx)
 }
 
-// GetConfigBounds returns the numeric bounds the Advanced screen clamps to.
+// GetConfigBounds returns the numeric bounds the Status screen clamps to.
 func (s *guiService) GetConfigBounds() app.ConfigBounds {
 	return s.app.GetConfigBounds()
 }

@@ -20,7 +20,7 @@ export function SettingsStep({ cfg, applyPatch }: SettingsStepProps) {
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">Pick what shows up</h1>
       <p className="text-muted text-base">
-        Click an image or a line on the previews to change it. All of this is under Display
+        Click an image or a line on the previews to change it. All of this is under Status
         later, where you can always change it again.
       </p>
 

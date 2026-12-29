@@ -5,11 +5,14 @@ import { withShowInClient, withShowKills, withShowRank, withShowStats } from "..
 import { PRESENCE_CONTEXT_LABELS, PRESENCE_CONTEXTS } from "../../lib/presenceContexts";
 import { StatusEditor } from "../StatusEditor";
 import { Field, SettingsCard, Tabs, Toggle } from "../ui";
+import { DiscordAppCard } from "./status/DiscordAppCard";
+import { PauseCard } from "./status/PauseCard";
+import { UpdateSpeedCard } from "./status/UpdateSpeedCard";
 
-// The Display section: the status itself, clickable, and the toggles. One
+// The Status section: everything friends see on Discord. One
 // status covers the whole game, and the tabs for single situations stay out of
 // the way until they are asked for.
-export function DisplayScreen() {
+export function StatusScreen() {
   const { cfg, error, applyPatch } = useSettings();
   const defaults = useDefaultConfig();
 
@@ -22,7 +25,7 @@ export function DisplayScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-semibold">Display</h1>
+      <h1 className="text-xl font-semibold">Status</h1>
       {error && <p className="text-danger text-sm">{error}</p>}
 
       <SettingsCard
@@ -127,6 +130,10 @@ export function DisplayScreen() {
           />
         </Field>
       </SettingsCard>
+
+      <DiscordAppCard />
+      <UpdateSpeedCard />
+      <PauseCard />
     </div>
   );
 }

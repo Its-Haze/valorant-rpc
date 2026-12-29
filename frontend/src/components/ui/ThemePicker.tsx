@@ -9,7 +9,7 @@ export interface ThemePickerProps {
   disabled?: boolean;
 }
 
-// Segmented icon picker for the theme. Shared by onboarding, Behavior and the
+// Segmented icon picker for the theme. Shared by onboarding, App settings and the
 // sidebar so the three never drift on what a theme is called or looks like.
 export function ThemePicker({ value, onChange, compact, disabled }: ThemePickerProps) {
   return (

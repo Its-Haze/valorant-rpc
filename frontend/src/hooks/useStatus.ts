@@ -5,7 +5,7 @@ import { createExternalStore } from "./createExternalStore";
 
 const STATUS_CHANGED_EVENT = "status:changed";
 
-// Shared across screens (Behavior's pause toggle, Home's onboarding step), so
+// Shared across screens (the Status page's pause toggle, Home's onboarding step), so
 // a per-call fetch+listener would mean duplicate round trips for the same data.
 const store = createExternalStore<StatusSnapshot | null>(null, () => {
   GetStatus()

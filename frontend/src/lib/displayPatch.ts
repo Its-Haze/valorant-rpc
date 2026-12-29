@@ -1,7 +1,7 @@
 import type { Scope } from "./presenceContexts";
 import type { Config, TemplatePair } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
 
-// Pure patch builders for the global display defaults, shared by the Display
+// Pure patch builders for the global display defaults, shared by the Status
 // screen and the onboarding walkthrough's "display" step.
 
 export function withShowRank(cfg: Config, enabled: boolean): Partial<Config> {

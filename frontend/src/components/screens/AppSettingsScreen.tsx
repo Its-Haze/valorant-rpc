@@ -1,16 +1,9 @@
-import { Bell, CircleSlash, Palette, PanelTopClose, Power } from "lucide-react";
-import { useEffect, useState } from "react";
-import {
-  GetStatus,
-  SetPaused,
-} from "../../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
+import { Palette, PanelTopClose, Power } from "lucide-react";
 import { useDefaultConfig } from "../../hooks/useDefaultConfig";
 import { useSettings } from "../../hooks/useSettings";
-import { useStatus } from "../../hooks/useStatus";
 import {
   withCloseAction,
   withLaunchAtStartup,
-  withNotifyUpdates,
   type CloseAction,
 } from "../../lib/behaviorPatch";
 import { Select, SettingsCard, ThemePicker, Toggle, type SelectOption } from "../ui";
@@ -21,32 +14,11 @@ const CLOSE_ACTIONS: SelectOption[] = [
   { value: "quit", label: "Quit Valorant RPC" },
 ];
 
-// The Behavior section: how the app looks and behaves around the game.
-// Appearance, pausing, startup, close handling, updates.
-export function BehaviorScreen() {
+// The App settings section: the app itself on this PC, not the status it
+// sends. Appearance, startup, close handling.
+export function AppSettingsScreen() {
   const { cfg, error, applyPatch } = useSettings();
   const defaults = useDefaultConfig();
-  const status = useStatus();
-  const [paused, setPaused] = useState(false);
-
-  // Local override wins until the daemon's own status:changed catches up, so
-  // the toggle reflects the click immediately rather than the next broadcast.
-  useEffect(() => {
-    if (status) setPaused(status.paused);
-  }, [status?.paused]);
-
-  async function togglePaused(next: boolean) {
-    setPaused(next);
-    try {
-      await SetPaused(next);
-    } catch {
-      // Re-sync from the daemon rather than assuming !next: a status:changed
-      // broadcast may have already landed while this call was in flight.
-      GetStatus()
-        .then((s) => setPaused(s.paused))
-        .catch(() => setPaused(!next));
-    }
-  }
 
   if (!cfg) {
     return <p className="text-muted text-sm">Loading settings…</p>;
@@ -54,7 +26,7 @@ export function BehaviorScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-semibold">Behavior</h1>
+      <h1 className="text-xl font-semibold">App settings</h1>
       {error && <p className="text-danger text-sm">{error}</p>}
 
       <SettingsCard
@@ -67,20 +39,6 @@ export function BehaviorScreen() {
           <ThemePicker
             value={cfg.theme}
             onChange={(t) => void applyPatch({ theme: t })}
-          />
-        }
-      />
-
-      <SettingsCard
-        icon={CircleSlash}
-        title="Pause presence"
-        description="Stops updating your Discord status and clears it right away. Turn it back off whenever you like, and a restart unpauses it too."
-        action={
-          <Toggle
-            id="pause-presence"
-            checked={paused}
-            onCheckedChange={togglePaused}
-            label="Pause presence"
           />
         }
       />
@@ -115,24 +73,6 @@ export function BehaviorScreen() {
             value={cfg.behavior.close_action}
             onValueChange={(v) => void applyPatch(withCloseAction(cfg, v as CloseAction))}
             options={CLOSE_ACTIONS}
-          />
-        }
-      />
-
-      <SettingsCard
-        icon={Bell}
-        title="Update notifications"
-        description="Get notified when a new version is ready to install, so a Valorant patch never leaves you behind on a broken build. New releases are also announced in the Discord server."
-        badge="Recommended"
-        highlighted
-        onReset={defaults ? () => void applyPatch(withNotifyUpdates(cfg, defaults.behavior.notify_updates)) : undefined}
-        isDefault={!defaults || cfg.behavior.notify_updates === defaults.behavior.notify_updates}
-        action={
-          <Toggle
-            id="notify-updates"
-            checked={cfg.behavior.notify_updates}
-            onCheckedChange={(v) => void applyPatch(withNotifyUpdates(cfg, v))}
-            label="Update notifications"
           />
         }
       />

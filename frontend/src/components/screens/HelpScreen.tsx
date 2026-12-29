@@ -10,9 +10,10 @@ import { formatDiagnostics } from "../../lib/diagnostics";
 import { BUG_REPORT_URL, DISCORD_COMMUNITY_URL, FEATURE_REQUEST_URL, openExternal } from "../../lib/links";
 import { DiscordIcon } from "../icons";
 import { Button, SettingsCard } from "../ui";
+import { DebugLoggingCard } from "./help/DebugLoggingCard";
 import { LogViewer } from "./help/LogViewer";
 
-// The Help section: log viewer, logs folder, diagnostics, and where to go
+// The Help section: log viewer, logs folder, diagnostics, debug logging, and where to go
 // for support or to file an issue.
 export function HelpScreen() {
   const { cfg, applyPatch } = useSettings();
@@ -61,6 +62,8 @@ export function HelpScreen() {
         {folderError && <p className="text-danger text-xs">{folderError}</p>}
         {copyResult && <p className="text-muted text-xs">{copyResult}</p>}
       </SettingsCard>
+
+      <DebugLoggingCard />
 
       <SettingsCard
         icon={LifeBuoy}

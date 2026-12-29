@@ -7,7 +7,7 @@ import { createExternalStore } from "./createExternalStore";
 // status changes (launch check, periodic check, or a download settling).
 export const UPDATE_CHANGED_EVENT = "update:changed";
 
-// Shared across the sidebar badge and the About screen's banner, so both
+// Shared across the sidebar badge and the Updates screen's banner, so both
 // read the exact same status instead of keeping their own copies in sync.
 const store = createExternalStore<UpdateStatus | null>(null, () => {
   GetUpdateStatus()

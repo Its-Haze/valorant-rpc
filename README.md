@@ -73,7 +73,7 @@ Already running [League RPC](https://github.com/Its-Haze/league-rpc)? The two ru
 ### 🔄 Updating
 You can update directly from the app. If you have **update notifications** enabled, you will see a notification that a new version is available.
 
-Otherwise go to **About** → **Check for updates** and install from there.
+Otherwise go to **Updates** → **Check for updates** and install from there.
 
 ---
 
@@ -86,7 +86,7 @@ Nope! It only reads what the Riot Client already publishes on your own computer.
 No, and because it isn't code-signed. A certificate costs $100 a year, which is hard to justify for a free project, so Windows distrusts an installer it hasn't seen before. Click **More info**, then **Run anyway**, and whitelist it if Defender gets loud. The entire source code is public on GitHub, so review it or build it yourself.
 
 ### 🎭 Why is my agent only there once the match starts?
-It comes from Valorant's own log file, and that file doesn't name your agent until you've loaded in. Agent select still shows your player card. If you'd rather keep the card during the match too, open **Display**, click the large image, and pick your card.
+It comes from Valorant's own log file, and that file doesn't name your agent until you've loaded in. Agent select still shows your player card. If you'd rather keep the card during the match too, open **Status**, click the large image, and pick your card.
 
 There's a longer FAQ inside the app, under **Help**, for the questions you only run into once it's running.
 

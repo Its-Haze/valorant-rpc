@@ -1,6 +1,6 @@
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
 
-// Pure patch builders for the Behavior screen's toggles, each returning the
+// Pure patch builders for the App settings and Updates toggles, each returning the
 // Partial<Config> useSettings().applyPatch expects.
 
 export function withLaunchAtStartup(cfg: Config, enabled: boolean): Partial<Config> {

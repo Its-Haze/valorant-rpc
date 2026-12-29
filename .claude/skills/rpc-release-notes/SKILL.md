@@ -62,6 +62,6 @@ emoji policy before writing anything.
 - The agent lookup is the only feature that talks to Riot's servers. Any
   change to when it runs, what it reads, or how it fails belongs in the
   notes in plain language, not buried as an internal detail.
-- Presence contexts are user-facing vocabulary. Call them what the Display
+- Presence contexts are user-facing vocabulary. Call them what the Status
   screen calls them (in client, in queue, custom game, agent select, in
   match), not by their internal `sessionLoopState` names.
