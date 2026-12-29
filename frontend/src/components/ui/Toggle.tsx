@@ -17,9 +17,9 @@ export function Toggle({ checked, onCheckedChange, disabled, label, id }: Toggle
       onCheckedChange={onCheckedChange}
       disabled={disabled}
       aria-label={label}
-      className="border-border bg-surface-raised data-[state=checked]:bg-accent relative h-5 w-9 rounded-full border transition-colors disabled:opacity-60"
+      className="border-switch-border bg-switch-off data-[state=checked]:bg-accent relative h-5 w-9 rounded-full border transition-colors disabled:opacity-60"
     >
-      <SwitchPrimitive.Thumb className="bg-surface data-[state=checked]:bg-accent-text block size-3.5 translate-x-0.5 rounded-full transition-transform data-[state=checked]:translate-x-[1.15rem]" />
+      <SwitchPrimitive.Thumb className="bg-switch-thumb data-[state=checked]:bg-accent-text block size-3.5 translate-x-0.5 rounded-full transition-transform data-[state=checked]:translate-x-[1.15rem]" />
     </SwitchPrimitive.Root>
   );
 }

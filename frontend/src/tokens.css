@@ -1,16 +1,21 @@
 /* Design tokens for the Valorant RPC GUI, set with a frontend-design pass. */
 
 /* Light keeps every surface off pure white: a full-luminance ground under a
-   whole window is the main source of eye strain here. */
+   whole window is the main source of eye strain here. A raised surface goes
+   darker than the card it sits on, since there is no room left to go lighter. */
 :root {
-  --color-bg: #e6e9f1;
-  --color-surface: #f2f4f9;
-  --color-surface-raised: #f8f9fc;
-  --color-border: #a9b0c2;
-  --color-border-subtle: #ccd2de;
+  --color-bg: #eceff5;
+  --color-surface: #f8f9fc;
+  --color-surface-raised: #e7ebf3;
+  --color-border: #b6becf;
+  --color-border-subtle: #d9dee8;
   --color-text: #1e2330;
   --color-text-muted: #5b6070;
   --color-text-disabled: #868c9c;
+  /* A switch that is off: a solid track, so it reads as a control. */
+  --color-switch-off: #858da1;
+  --color-switch-border: transparent;
+  --color-switch-thumb: #ffffff;
   --color-accent: #2f5aa8;
   --color-accent-text: #ffffff;
   --color-accent-bg: #e3e9f7;
@@ -59,6 +64,9 @@
     --color-text: #e8eaf0;
     --color-text-muted: #9198a8;
     --color-text-disabled: #80838a;
+    --color-switch-off: #20242f;
+    --color-switch-border: #2b2f3c;
+    --color-switch-thumb: #181b24;
     --color-accent: #7aa4ff;
     --color-accent-text: #06101f;
     --color-accent-bg: #1d222f;
@@ -83,6 +91,9 @@
   --color-text: #e8eaf0;
   --color-text-muted: #9198a8;
   --color-text-disabled: #80838a;
+  --color-switch-off: #20242f;
+  --color-switch-border: #2b2f3c;
+  --color-switch-thumb: #181b24;
   --color-accent: #7aa4ff;
   --color-accent-text: #06101f;
   --color-accent-bg: #1d222f;
