@@ -77,11 +77,15 @@ func (s *guiService) RenderTemplatePreview(ctx string, tmpl config.TemplatePair,
 	return s.app.RenderTemplatePreview(ctx, tmpl, sample)
 }
 
-// GetDisplayPreview renders ctx's template with the display toggles honored,
-// for the Display screen's live preview of the current settings. The art it
-// returns is picked the same way a real send picks it.
-func (s *guiService) GetDisplayPreview(ctx string, tmpl config.TemplatePair, showRank bool, showStats bool, matchImage string) (app.TemplatePreview, error) {
-	return s.app.GetDisplayPreview(ctx, tmpl, showRank, showStats, matchImage)
+// GetDisplayPreview renders ctx under cfg, saved or not. The art it returns is
+// picked the same way a real send picks it.
+func (s *guiService) GetDisplayPreview(ctx string, cfg config.Config) (app.DisplayPreview, error) {
+	return s.app.GetDisplayPreview(ctx, cfg)
+}
+
+// CheckImageLink reports whether link is an image Discord can show.
+func (s *guiService) CheckImageLink(ctx context.Context, link string) app.ImageLinkCheck {
+	return s.app.CheckImageLink(ctx, link)
 }
 
 // GetStatus returns the current status snapshot for the frontend.

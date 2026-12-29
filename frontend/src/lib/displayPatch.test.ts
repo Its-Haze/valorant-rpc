@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DefaultConfig } from "./testFixtures";
-import { withShowInClient, withShowRank, withShowStats } from "./displayPatch";
+import { withLine, withShowInClient, withShowRank, withShowStats } from "./displayPatch";
 
 describe("withShowRank", () => {
   it("sets show_rank and keeps sibling display fields", () => {
@@ -29,5 +29,19 @@ describe("withShowInClient", () => {
     const cfg = DefaultConfig();
     const patch = withShowInClient(cfg, false);
     expect(patch.presence).toEqual({ ...cfg.presence, show_in_client: false });
+  });
+});
+
+describe("withLine", () => {
+  it("changes one line and keeps the other line and situations", () => {
+    const cfg = DefaultConfig();
+    const patch = withLine(cfg, "in-match", "details", "hello");
+    expect(patch.presence).toEqual({
+      ...cfg.presence,
+      templates: {
+        ...cfg.presence.templates,
+        "in-match": { ...cfg.presence.templates!["in-match"], details: "hello" },
+      },
+    });
   });
 });

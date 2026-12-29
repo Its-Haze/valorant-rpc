@@ -197,33 +197,34 @@ func pluralKills(kills int) string {
 }
 
 func buildInClient(v view) *RPCData {
-	return v.render(template.ContextInClient, v.cardImage(), v.tokens["riot_id"])
+	return v.render(template.ContextInClient, v.mainImage(), v.tokens["riot_id"])
 }
 
 func buildInLobby(v view) *RPCData {
-	return v.render(template.ContextInLobby, v.cardImage(), v.tokens["riot_id"])
+	return v.render(template.ContextInLobby, v.mainImage(), v.tokens["riot_id"])
 }
 
 func buildInQueue(v view) *RPCData {
-	return v.render(template.ContextInQueue, v.cardImage(), v.tokens["riot_id"])
+	return v.render(template.ContextInQueue, v.mainImage(), v.tokens["riot_id"])
 }
 
 func buildCustomGame(v view) *RPCData {
-	return v.render(template.ContextCustomGame, v.cardImage(), v.tokens["riot_id"])
+	return v.render(template.ContextCustomGame, v.mainImage(), v.tokens["riot_id"])
 }
 
 func buildAgentSelect(v view) *RPCData {
-	return v.render(template.ContextAgentSelect, v.cardImage(), v.tokens["riot_id"])
+	return v.render(template.ContextAgentSelect, v.mainImage(), v.tokens["riot_id"])
 }
 
 // buildInMatch shows the agent, which is the one context where the player is
 // looking at something other than their own profile. It falls back to the
 // card rather than to the map, so a Riot log change costs the agent art and
-// nothing else. The setting picks the same fallback deliberately.
+// nothing else.
 func buildInMatch(v view) *RPCData {
-	image, text := v.cardImage(), v.tokens["riot_id"]
+	choice := v.cfg.Display.MatchImage
+	image, text := v.chosenImage(choice), v.tokens["riot_id"]
 	switch {
-	case v.hasAgent && v.wantsAgentArt():
+	case v.hasAgent && choice.Source == config.ImageAgent:
 		image, text = v.agent.Icon, v.agent.Name
 	case v.st.IsRange():
 		text = rangeLabel
@@ -231,10 +232,20 @@ func buildInMatch(v view) *RPCData {
 	return v.render(template.ContextInMatch, image, text)
 }
 
-// wantsAgentArt reports the agent setting. An unset value has already been
-// repaired to the default by the config's clamp.
-func (v view) wantsAgentArt() bool {
-	return v.cfg.Display.Default.MatchImage != config.MatchImageCard
+// mainImage is the large image for every context before a match.
+func (v view) mainImage() string { return v.chosenImage(v.cfg.Display.MainImage) }
+
+// chosenImage resolves a large-image setting. Anything but the logo and a
+// custom link is the card, which is also what a missing agent falls back to.
+func (v view) chosenImage(choice config.ImageChoice) string {
+	switch choice.Source {
+	case config.ImageValorantLogo:
+		return valorantLogoURL
+	case config.ImageCustom:
+		return choice.URL
+	default:
+		return v.cardImage()
+	}
 }
 
 // cardImage is the player's equipped card, the art the game itself shows
@@ -246,14 +257,22 @@ func (v view) cardImage() string {
 	return valorantLogoURL
 }
 
-// smallIcon is the icon and its hover text: the dimmed mark while the player
-// is idle, the rank emblem in a competitive queue, and the app's own mark
-// everywhere else. Idle wins, because being away is the newer fact.
+// smallIcon is the icon and its hover text. A custom image or none at all is
+// taken as is. Otherwise it is the dimmed mark while the player is idle, the
+// rank emblem in a competitive queue unless they chose the logo, and the
+// app's own mark everywhere else.
 func (v view) smallIcon() (image, text string) {
+	badge := v.cfg.Display.Badge
+	switch badge.Source {
+	case config.ImageHidden:
+		return "", ""
+	case config.ImageCustom:
+		return badge.URL, constants.SmallText
+	}
 	if v.st.IsIdle {
 		return valorantLogoIdleURL, constants.SmallText
 	}
-	if v.cfg.Display.Default.ShowRank && v.hasTier && v.isRanked() {
+	if badge.Source != config.ImageValorantLogo && v.cfg.Display.Default.ShowRank && v.hasTier && v.isRanked() {
 		return v.tier.LargeIcon, v.tier.Name
 	}
 	return valorantLogoBorderlessURL, constants.SmallText

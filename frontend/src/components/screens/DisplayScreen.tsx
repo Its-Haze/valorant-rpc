@@ -1,21 +1,13 @@
-import { Eye, MessageSquareText } from "lucide-react";
-import type { TemplatePair } from "../../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
+import { Eye, LayoutTemplate } from "lucide-react";
 import { useDefaultConfig } from "../../hooks/useDefaultConfig";
 import { useSettings } from "../../hooks/useSettings";
-import {
-  withMatchImage,
-  withShowInClient,
-  withShowKills,
-  withShowRank,
-  withShowStats,
-} from "../../lib/displayPatch";
-import { MATCH_IMAGE_OPTIONS } from "../../lib/matchImage";
+import { withShowInClient, withShowKills, withShowRank, withShowStats } from "../../lib/displayPatch";
 import { PRESENCE_CONTEXT_LABELS, PRESENCE_CONTEXTS } from "../../lib/presenceContexts";
-import { Field, Select, SettingsCard, Tabs, Toggle } from "../ui";
-import { TemplateEditor } from "./display/TemplateEditor";
+import { StatusEditor } from "../StatusEditor";
+import { Field, SettingsCard, Tabs, Toggle } from "../ui";
 
-// The Display section: global toggles and one tab per presence context so
-// the five text editors don't all show at once.
+// The Display section: the status itself, clickable, with one tab per
+// presence context, and the toggles that apply to all of them.
 export function DisplayScreen() {
   const { cfg, error, applyPatch } = useSettings();
   const defaults = useDefaultConfig();
@@ -24,16 +16,25 @@ export function DisplayScreen() {
     return <p className="text-muted text-sm">Loading settings…</p>;
   }
 
-  function setTemplate(ctx: string, next: TemplatePair) {
-    void applyPatch({
-      presence: { ...cfg!.presence, templates: { ...cfg!.presence.templates, [ctx]: next } },
-    });
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-semibold">Display</h1>
       {error && <p className="text-danger text-sm">{error}</p>}
+
+      <SettingsCard
+        icon={LayoutTemplate}
+        title="Your status"
+        description="Click an image or a line to change it. Each situation has its own text."
+      >
+        <Tabs
+          defaultValue="in-match"
+          items={PRESENCE_CONTEXTS.map((ctx) => ({
+            value: ctx,
+            label: PRESENCE_CONTEXT_LABELS[ctx],
+            content: <StatusEditor cfg={cfg} ctx={ctx} applyPatch={applyPatch} />,
+          }))}
+        />
+      </SettingsCard>
 
       <SettingsCard
         icon={Eye}
@@ -83,24 +84,6 @@ export function DisplayScreen() {
           />
         </Field>
         <Field
-          id="match-image"
-          label="Picture during a match"
-          hint="Your card is used anyway if the agent can't be read"
-          onReset={
-            defaults
-              ? () => void applyPatch(withMatchImage(cfg, defaults.display.default.match_image))
-              : undefined
-          }
-          isDefault={!defaults || cfg.display.default.match_image === defaults.display.default.match_image}
-        >
-          <Select
-            value={cfg.display.default.match_image}
-            onValueChange={(v) => void applyPatch(withMatchImage(cfg, v))}
-            options={MATCH_IMAGE_OPTIONS}
-            aria-label="Picture during a match"
-          />
-        </Field>
-        <Field
           id="show-in-client"
           label="Show presence while in client"
           hint="Keeps your status up between matches, not only during one"
@@ -114,34 +97,6 @@ export function DisplayScreen() {
             label="Show presence while in client"
           />
         </Field>
-      </SettingsCard>
-
-      <SettingsCard
-        icon={MessageSquareText}
-        title="Presence text"
-        description="Write your own wording for each situation, or keep the defaults."
-      >
-        <Tabs
-          defaultValue={PRESENCE_CONTEXTS[0]}
-          items={PRESENCE_CONTEXTS.map((ctx) => {
-            const pair = cfg.presence.templates?.[ctx] ?? { details: "", state: "" };
-            return {
-              value: ctx,
-              label: PRESENCE_CONTEXT_LABELS[ctx],
-              content: (
-                <TemplateEditor
-                  ctx={ctx}
-                  value={pair}
-                  onChange={(next) => setTemplate(ctx, next)}
-                  showRank={cfg.display.default.show_rank}
-                  matchImage={cfg.display.default.match_image}
-                  showStats={cfg.display.default.show_stats}
-                  defaultValue={defaults?.presence.templates?.[ctx]}
-                />
-              ),
-            };
-          })}
-        />
       </SettingsCard>
     </div>
   );

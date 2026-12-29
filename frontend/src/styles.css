@@ -170,6 +170,18 @@ button:disabled,
   animation: pane-in 220ms ease-out;
 }
 
+/* A panel dropping down from what was clicked. */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.popover-enter {
+  animation: popover-in 140ms ease-out;
+}
+
 /* A ring out every 2s while presence is actually reaching Discord, so a
    healthy sidebar reads as running rather than as a frozen screenshot. */
 @keyframes connection-ping {
@@ -284,6 +296,7 @@ a:focus-visible .rise-fill {
   }
 
   .pane-enter,
+  .popover-enter,
   .connection-ping::after,
   .update-dot-pop {
     animation: none;

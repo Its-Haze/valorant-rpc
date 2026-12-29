@@ -14,13 +14,14 @@ import (
 )
 
 type fakeConns struct {
-	discord, riot, game, stalled atomic.Bool
+	discord, riot, game, stalled, linked atomic.Bool
 }
 
 func (f *fakeConns) DiscordConnected() bool { return f.discord.Load() }
 func (f *fakeConns) RiotConnected() bool    { return f.riot.Load() }
 func (f *fakeConns) GameRunning() bool      { return f.game.Load() }
 func (f *fakeConns) PresenceStalled() bool  { return f.stalled.Load() }
+func (f *fakeConns) DiscordLinked() bool    { return f.linked.Load() }
 
 type fakeProbe struct {
 	mu sync.Mutex
@@ -97,6 +98,22 @@ func TestStatusBridge_EmitsOnChangeNotOnNoOp(t *testing.T) {
 	}
 	if !seen[1].DiscordConnected {
 		t.Fatalf("second emit did not carry the Discord change: %+v", seen[1])
+	}
+}
+
+func TestStatusBridge_EmitsWhenTheDiscordLinkChanges(t *testing.T) {
+	conns := &fakeConns{}
+	b := newStatusBridge(conns, &fakeProbe{}, &fakePauser{}, nil)
+	var seen []bool
+	b.onChange = func(s StatusSnapshot) { seen = append(seen, s.DiscordLinked) }
+
+	conns.linked.Store(true)
+	b.emitIfChanged()
+	conns.linked.Store(false)
+	b.emitIfChanged()
+
+	if len(seen) != 2 || !seen[0] || seen[1] {
+		t.Fatalf("DiscordLinked emissions = %v, want [true false]", seen)
 	}
 }
 

@@ -14,6 +14,7 @@ import (
 	"github.com/its-haze/valorant-rpc/internal/config"
 	"github.com/its-haze/valorant-rpc/internal/daemon"
 	"github.com/its-haze/valorant-rpc/internal/discordapp"
+	"github.com/its-haze/valorant-rpc/internal/imagelink"
 	"github.com/its-haze/valorant-rpc/internal/logging"
 	"github.com/its-haze/valorant-rpc/internal/startup"
 	"github.com/its-haze/valorant-rpc/internal/updates"
@@ -104,6 +105,7 @@ func main() {
 		app.WithLogs(sink.Ring, logDir),
 		app.WithCatalogue(catalogue),
 		app.WithAppNameLookup(discordapp.New(discordapp.NewProductionHTTPDoer())),
+		app.WithImageChecker(imagelink.New(imagelink.NewProductionHTTPDoer())),
 	)
 	svc := newGUIService(guiApp)
 	wailsApp.RegisterService(application.NewService(svc))

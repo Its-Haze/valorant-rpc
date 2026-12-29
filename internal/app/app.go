@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/its-haze/valorant-rpc/internal/config"
 	"github.com/its-haze/valorant-rpc/internal/content"
@@ -68,6 +69,12 @@ type CatalogueSource interface {
 	Snapshot() *content.Catalogue
 }
 
+// ImageChecker checks a custom image link before it is saved. Its error and
+// warning are both shown to the user.
+type ImageChecker interface {
+	Check(ctx context.Context, link string) (warning string, err error)
+}
+
 // App exposes the settings surface to the frontend. Everything runtime-visible
 // goes through the config.Store it holds; the daemon reads the same store.
 type App struct {
@@ -78,6 +85,7 @@ type App struct {
 	updater   AppUpdater
 	appLookup AppNameLookup
 	catalogue CatalogueSource
+	images    ImageChecker
 
 	logs       *logging.Ring
 	logDir     string
@@ -108,6 +116,11 @@ func WithAppNameLookup(l AppNameLookup) Option {
 // from. Without it the preview falls back to the app's own icon.
 func WithCatalogue(c CatalogueSource) Option {
 	return func(a *App) { a.catalogue = c }
+}
+
+// WithImageChecker wires the custom image link check.
+func WithImageChecker(c ImageChecker) Option {
+	return func(a *App) { a.images = c }
 }
 
 // New builds an App over store and the daemon's pause control.
@@ -241,6 +254,26 @@ func (a *App) GetApplicationName(ctx context.Context, appID string) (string, err
 	return a.appLookup.Name(ctx, appID)
 }
 
+// ImageLinkCheck is the verdict on a custom image link, in text for the user.
+// No problem means it can be used; a warning means it may not last.
+type ImageLinkCheck struct {
+	Problem string `json:"problem"`
+	Warning string `json:"warning"`
+}
+
+// CheckImageLink reports whether link is an image Discord can show.
+func (a *App) CheckImageLink(ctx context.Context, link string) ImageLinkCheck {
+	if a.images == nil {
+		return ImageLinkCheck{Problem: "Image links can't be checked right now."}
+	}
+	warning, err := a.images.Check(ctx, link)
+	if err != nil {
+		problem := err.Error()
+		return ImageLinkCheck{Problem: strings.ToUpper(problem[:1]) + problem[1:] + "."}
+	}
+	return ImageLinkCheck{Warning: warning}
+}
+
 // ConfigBounds is the min/max the Advanced screen clamps its numeric fields
 // to, read from config so the UI can't drift from what Validate() accepts.
 type ConfigBounds struct {
@@ -282,11 +315,9 @@ func (a *App) GetTemplateTokens(ctx string) []string {
 // TemplatePreview is the rendered result of one presence template pair against
 // sample data, plus any unknown-token warnings the engine reported.
 type TemplatePreview struct {
-	Details    string   `json:"details"`
-	State      string   `json:"state"`
-	LargeImage string   `json:"large_image"`
-	SmallImage string   `json:"small_image"`
-	Warnings   []string `json:"warnings"`
+	Details  string   `json:"details"`
+	State    string   `json:"state"`
+	Warnings []string `json:"warnings"`
 }
 
 // RenderTemplatePreview renders tmpl for ctx the same way the daemon will: a
@@ -302,116 +333,49 @@ func (a *App) RenderTemplatePreview(ctx string, tmpl config.TemplatePair, sample
 	return renderTemplatePair(tctx, tmpl, sample), nil
 }
 
-// GetDisplayPreview renders ctx's template against sample data with the
-// display toggles honored, and picks the art a real send would hang on it.
-func (a *App) GetDisplayPreview(ctx string, tmpl config.TemplatePair, showRank, showStats bool, matchImage string) (TemplatePreview, error) {
+// DisplayPreview is one presence context as Discord would show it under a set
+// of settings, against sample data.
+type DisplayPreview struct {
+	TemplatePreview
+	LargeImage string `json:"large_image"`
+	SmallImage string `json:"small_image"`
+}
+
+// GetDisplayPreview renders ctx with the text, toggles and images in cfg,
+// which doesn't have to be saved yet.
+func (a *App) GetDisplayPreview(ctx string, cfg config.Config) (DisplayPreview, error) {
 	tctx := template.Context(ctx)
 	if !template.IsContext(tctx) {
-		return TemplatePreview{}, fmt.Errorf("unknown presence context %q", ctx)
+		return DisplayPreview{}, fmt.Errorf("unknown presence context %q", ctx)
 	}
 	sample := template.SampleData(tctx)
-	if !showRank {
+	if !cfg.Display.Default.ShowRank {
 		sample["rank"] = ""
 	}
-	if !showStats {
+	if !cfg.Display.Default.ShowStats {
 		sample["score"] = ""
 		sample["score_ally"] = ""
 		sample["score_enemy"] = ""
 	}
 
-	a.addPreviewAgent(sample)
-
-	preview := renderTemplatePair(tctx, tmpl, sample)
-	preview.LargeImage, preview.SmallImage = a.previewImages(tctx, showRank, matchImage)
-	return preview, nil
-}
-
-// rankedPreviewContexts are the contexts whose sample data sits in the
-// competitive queue, which is the only queue whose emblem replaces the icon.
-var rankedPreviewContexts = map[template.Context]bool{
-	template.ContextInQueue:     true,
-	template.ContextAgentSelect: true,
-	template.ContextInMatch:     true,
-}
-
-// previewSampleTier is the ladder rung matching the "Immortal 2" the sample
-// data renders, so the emblem and the text agree.
-const previewSampleTier = 25
-
-// addPreviewAgent names the agent the art shows, so the text and the picture
-// agree. It is left alone when the catalogue has not loaded, which renders
-// the token empty rather than naming an agent the art does not show.
-func (a *App) addPreviewAgent(sample map[string]string) {
-	if a.catalogue == nil {
-		return
+	// A nil catalogue is fine: every lookup misses and the app icon stands in.
+	var cat *content.Catalogue
+	if a.catalogue != nil {
+		cat = a.catalogue.Snapshot()
 	}
-	cat := a.catalogue.Snapshot()
-	uuid, ok := cat.AgentUUIDByDeveloperName(previewAgent)
-	if !ok {
-		return
-	}
-	if agent, found := cat.Agent(uuid, types.DefaultLocale); found {
+	st := previewState(tctx, cat)
+	if agent, ok := cat.Agent(st.AgentID, types.DefaultLocale); ok {
 		sample["agent"] = agent.Name
 	}
-}
 
-// previewAgent is the agent the in-match preview shows, by Riot's internal
-// codename. Any agent would do; a fixed one keeps the preview from changing
-// under the user as they type.
-const previewAgent = "Wushu"
-
-// previewCard is "Agents on Leave: Seoul", Haze's pick. Falls back to the
-// first card in the catalogue if Riot ever retires it.
-const previewCard = "305a3cdf-43eb-ada2-f747-a080710c9605"
-
-// previewImages mirrors the choices in internal/discord/presence.go: the
-// agent in a match, the player's card everywhere else, and the rank emblem
-// small wherever a real ranked send would show it. Each falls back to the
-// app's own icon if the catalogue has not loaded.
-func (a *App) previewImages(ctx template.Context, showRank bool, matchImage string) (large, small string) {
-	large, small = discord.ValorantLogoURL(), discord.ValorantLogoSmallURL()
-	if a.catalogue == nil {
-		return large, small
-	}
-
-	cat := a.catalogue.Snapshot()
-
-	if art, ok := a.previewLargeImage(cat, ctx, types.DefaultLocale, matchImage); ok {
-		large = art
-	}
-
-	if !showRank || !rankedPreviewContexts[ctx] {
-		return large, small
-	}
-	tier, ok := cat.Tier(previewSampleTier, types.DefaultLocale)
-	if ok && tier.LargeIcon != "" {
-		small = tier.LargeIcon
-	}
-	return large, small
-}
-
-// previewLargeImage picks the art a real send would hang on this context.
-func (a *App) previewLargeImage(cat *content.Catalogue, ctx template.Context, locale, matchImage string) (string, bool) {
-	// Taken as an argument rather than read from the store, so the preview is
-	// a function of what the screen is showing and refreshes when it changes.
-	wantsAgent := ctx == template.ContextInMatch && matchImage != config.MatchImageCard
-
-	if wantsAgent {
-		if uuid, ok := cat.AgentUUIDByDeveloperName(previewAgent); ok {
-			if agent, found := cat.Agent(uuid, locale); found && agent.Icon != "" {
-				return agent.Icon, true
-			}
-		}
-	}
-
-	if card, ok := cat.PlayerCard(previewCard); ok && card.Icon != "" {
-		return card.Icon, true
-	}
-	// Cards are ordered by UUID, so the first is stable across refreshes.
-	if cards := cat.PlayerCards(); len(cards) > 0 && cards[0].Icon != "" {
-		return cards[0].Icon, true
-	}
-	return "", false
+	// The images come from the code that builds real presences, so the preview
+	// can't disagree with Discord.
+	rpc := discord.MapStateToPresence(st, &cfg, cat)
+	return DisplayPreview{
+		TemplatePreview: renderTemplatePair(tctx, cfg.Presence.Templates[ctx], sample),
+		LargeImage:      rpc.LargeImage,
+		SmallImage:      rpc.SmallImage,
+	}, nil
 }
 
 // renderTemplatePair renders tmpl for tctx against sample and collects any

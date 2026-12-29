@@ -221,7 +221,7 @@ func TestInMatchHonoursTheCardSetting(t *testing.T) {
 	st.AgentID = jettUUID
 
 	cfg := presenceConfig()
-	cfg.Display.Default.MatchImage = config.MatchImageCard
+	cfg.Display.MatchImage.Source = config.ImagePlayerCard
 
 	rpc := MapStateToPresence(st, cfg, cat)
 
@@ -232,6 +232,48 @@ func TestInMatchHonoursTheCardSetting(t *testing.T) {
 	card, _ := cat.PlayerCard(st.PlayerCardID)
 	if rpc.LargeImage != card.Icon {
 		t.Errorf("large image = %q, want the player card", rpc.LargeImage)
+	}
+}
+
+// A pick has to win in every context, or clicking the preview seems broken.
+func TestImageChoicesApplyEverywhere(t *testing.T) {
+	cat := testCatalogue(t)
+	const link = "https://example.com/cat.gif"
+	custom := config.ImageChoice{Source: config.ImageCustom, URL: link}
+
+	for ctx, st := range everyContextState() {
+		st.AgentID = jettUUID
+		inMatch := ctx == types.ContextInMatch
+
+		cfg := presenceConfig()
+		cfg.Display.MainImage, cfg.Display.Badge = custom, custom
+		rpc := MapStateToPresence(st, cfg, cat)
+		if rpc.SmallImage != link {
+			t.Errorf("%q small image = %q, want the custom one", ctx, rpc.SmallImage)
+		}
+		if (rpc.LargeImage == link) == inMatch {
+			t.Errorf("%q large image = %q with a custom main image", ctx, rpc.LargeImage)
+		}
+
+		cfg = presenceConfig()
+		cfg.Display.MatchImage = custom
+		cfg.Display.Badge.Source = config.ImageHidden
+		rpc = MapStateToPresence(st, cfg, cat)
+		if rpc.SmallImage != "" || rpc.SmallText != "" {
+			t.Errorf("%q still has a small image: %q / %q", ctx, rpc.SmallImage, rpc.SmallText)
+		}
+		if (rpc.LargeImage == link) != inMatch {
+			t.Errorf("%q large image = %q with a custom match image", ctx, rpc.LargeImage)
+		}
+
+		cfg = presenceConfig()
+		cfg.Display.MainImage.Source = config.ImageValorantLogo
+		cfg.Display.MatchImage.Source = config.ImageValorantLogo
+		cfg.Display.Badge.Source = config.ImageValorantLogo
+		rpc = MapStateToPresence(st, cfg, cat)
+		if rpc.LargeImage != valorantLogoURL || rpc.SmallImage != valorantLogoBorderlessURL {
+			t.Errorf("%q images = %q / %q, want the logo in both", ctx, rpc.LargeImage, rpc.SmallImage)
+		}
 	}
 }
 

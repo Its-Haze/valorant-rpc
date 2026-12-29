@@ -19,6 +19,7 @@ type Connections interface {
 	RiotConnected() bool
 	GameRunning() bool
 	PresenceStalled() bool
+	DiscordLinked() bool
 }
 
 // PresenceProbe exposes the presence the Updater last transmitted, so the
@@ -34,6 +35,7 @@ type StatusSnapshot struct {
 	RiotConnected    bool `json:"riot_connected"`
 	DiscordConnected bool `json:"discord_connected"`
 	PresenceStalled  bool `json:"presence_stalled"`
+	DiscordLinked    bool `json:"discord_linked"`
 	Paused           bool `json:"paused"`
 	// Context is one of the five presence contexts, empty until the first
 	// state arrives. It is what the phase row on the Home screen reads.
@@ -47,6 +49,7 @@ func (s StatusSnapshot) equal(o StatusSnapshot) bool {
 	if s.GameRunning != o.GameRunning ||
 		s.RiotConnected != o.RiotConnected ||
 		s.PresenceStalled != o.PresenceStalled ||
+		s.DiscordLinked != o.DiscordLinked ||
 		s.DiscordConnected != o.DiscordConnected ||
 		s.Paused != o.Paused ||
 		s.Context != o.Context ||
@@ -107,6 +110,7 @@ func (b *statusBridge) snapshot() StatusSnapshot {
 		GameRunning:      b.conns.GameRunning(),
 		RiotConnected:    b.conns.RiotConnected(),
 		PresenceStalled:  b.conns.PresenceStalled(),
+		DiscordLinked:    b.conns.DiscordLinked(),
 		DiscordConnected: b.conns.DiscordConnected(),
 		Paused:           b.pauser.IsPaused(),
 		Context:          ctx,

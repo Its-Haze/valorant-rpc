@@ -25,9 +25,10 @@ func Wire(store *config.Store, logger zerolog.Logger) (*Daemon, *content.Cache) 
 	updater := discord.NewUpdater(discordClient, store, logger, discord.WithCatalogue(catalogue))
 
 	riotClient := riotclient.New(riotclient.Options{Logger: logger})
+	link := NewDiscordLink(riotClient, logger)
 	source := NewRiotSource(riotClient, stateMgr, logger, func(onUpdate func(riotchat.Presence)) presenceWatcher {
 		return riotchat.NewWatcher(riotClient, logger, onUpdate)
-	})
+	}, WithDiscordLink(link))
 
 	log := gamelog.New(gamelog.Options{})
 	agents := NewGameLogAgents(log, catalogue, stateMgr, logger)
@@ -38,5 +39,5 @@ func Wire(store *config.Store, logger zerolog.Logger) (*Daemon, *content.Cache) 
 
 	return New(discordSup, riotSup, updater, stateMgr, logger,
 		DefaultPresencePollInterval,
-		WithCatalogue(catalogue), WithAgentLookup(agents), WithMenuLookup(screens)), catalogue
+		WithCatalogue(catalogue), WithAgentLookup(agents), WithMenuLookup(screens), WithLinkStatus(link)), catalogue
 }
