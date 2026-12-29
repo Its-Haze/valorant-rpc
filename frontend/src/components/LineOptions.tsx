@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { GetTextParts } from "../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
 import type { TextPart } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
 import { lineText, type Line } from "../lib/displayPatch";
 import type { PresenceContext, Scope } from "../lib/presenceContexts";
-import { OFFERED_PILLS, situationalPills } from "../lib/textPills";
+import { OFFERED_PILLS, pillLabel, situationalPills } from "../lib/textPills";
 import { PART_LABELS } from "./EditableCard";
 import { PartMenu } from "./PartMenu";
-import { Pill, PillField, type PillFieldHandle } from "./PillField";
+import { PillField, type PillFieldHandle } from "./PillField";
 
 export interface LineOptionsProps {
   cfg: Config;
@@ -39,15 +39,16 @@ export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps)
       : { label: "Same as everywhere", hint: "Shows what you picked under Everywhere." };
 
   return (
-    <PartMenu label={PART_LABELS[line]} width="w-[26rem]">
-      <div
-        role="radiogroup"
-        aria-label={PART_LABELS[line]}
-        className="bg-surface-raised grid grid-cols-2 gap-1 rounded-md p-1"
-      >
-        <Choice label={follows.label} active={!own} onPick={() => choose(false)} />
-        <Choice label="Your own text" active={own} onPick={() => choose(true)} />
-      </div>
+    <PartMenu
+      label={PART_LABELS[line]}
+      width="w-[27rem]"
+      aside={
+        <div role="radiogroup" aria-label={PART_LABELS[line]} className="bg-bg flex rounded-sm p-0.5">
+          <Choice label={follows.label} active={!own} onPick={() => choose(false)} />
+          <Choice label="Your own text" active={own} onPick={() => choose(true)} />
+        </div>
+      }
+    >
       {own ? (
         <OwnText
           cfg={cfg}
@@ -73,8 +74,8 @@ function Choice({ label, active, onPick }: { label: string; active: boolean; onP
       aria-checked={active}
       onClick={onPick}
       className={
-        "rounded-sm px-3 py-1 text-sm font-medium " +
-        (active ? "bg-accent-bg-strong text-accent" : "text-muted hover:text-text")
+        "rounded-[4px] px-2.5 py-1 text-xs font-medium " +
+        (active ? "bg-surface-raised text-text shadow-sm" : "text-muted hover:text-text")
       }
     >
       {label}
@@ -96,6 +97,8 @@ interface OwnTextProps {
 function OwnText({ cfg, ctx, draft, fallback, placeholder, onChange, onCommit }: OwnTextProps) {
   const parts = useTextParts(ctx, cfg);
   const field = useRef<PillFieldHandle>(null);
+  const values = useMemo(() => Object.fromEntries(parts.map((p) => [p.name, p.example])), [parts]);
+  const offered = OFFERED_PILLS.flatMap((name) => parts.find((p) => p.name === name) ?? []);
   const missing = fallback ? situationalPills(draft) : [];
 
   return (
@@ -104,33 +107,38 @@ function OwnText({ cfg, ctx, draft, fallback, placeholder, onChange, onCommit }:
         initial={draft}
         onChange={onChange}
         onCommit={onCommit}
+        values={values}
         handle={field}
         label="Your own text"
         placeholder={placeholder}
       />
-      <div role="group" aria-label="Add to your text" className="grid grid-cols-3 gap-x-1">
-        {parts.map((part) => (
+      <div role="group" aria-label="Add to your text" className="grid grid-cols-3 gap-x-2">
+        {offered.map((part) => (
           <button
             key={part.name}
             type="button"
-            title={`Add ${part.example}`}
+            title={`Add the ${pillLabel(part.name).toLowerCase()}`}
             // Keeps the cursor where it is in the field.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => field.current?.insert(part.name)}
-            className="hover:bg-surface-raised flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-left"
+            className="hover:bg-surface-raised flex min-w-0 items-baseline rounded-sm px-2 py-1 text-left text-xs"
           >
-            <Pill name={part.name} />
-            <span className="text-muted min-w-0 truncate text-xs">{part.example}</span>
+            <span className="text-muted w-12 shrink-0">{pillLabel(part.name)}</span>
+            <span className="text-text min-w-0 truncate font-medium">{part.example}</span>
           </button>
         ))}
       </div>
       {missing.length > 0 && (
         <p className="text-muted text-xs">
-          Where there's no {missing.join(" or ").toLowerCase()}, {fallback} shows instead.
+          Where there's no {listNames(missing)}, {fallback} shows instead.
         </p>
       )}
     </div>
   );
+}
+
+function listNames(names: string[]): string {
+  return names.join(", ").replace(/, ([^,]*)$/, " or $1").toLowerCase();
 }
 
 function useTextParts(ctx: PresenceContext, cfg: Config): TextPart[] {
@@ -140,8 +148,7 @@ function useTextParts(ctx: PresenceContext, cfg: Config): TextPart[] {
     let cancelled = false;
     GetTextParts(ctx, cfg)
       .then((all) => {
-        if (cancelled) return;
-        setParts(OFFERED_PILLS.flatMap((name) => all?.find((p) => p.name === name) ?? []));
+        if (!cancelled) setParts(all ?? []);
       })
       .catch(() => {});
     return () => {

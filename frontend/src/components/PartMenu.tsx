@@ -7,12 +7,14 @@ export interface PartMenuProps {
   /** Omit when one of the options already is the default. */
   onReset?: () => void;
   isDefault?: boolean;
+  /** Sits beside the name, for a choice that covers the whole part. */
+  aside?: ReactNode;
   children: ReactNode;
 }
 
 // The frame around the options of one card part: its name and a way back to
 // the default.
-export function PartMenu({ label, width, onReset, isDefault, children }: PartMenuProps) {
+export function PartMenu({ label, width, onReset, isDefault, aside, children }: PartMenuProps) {
   return (
     <section aria-label={label} className={`flex max-w-full flex-col gap-2 ${width}`}>
       <div className="flex items-center gap-2">
@@ -29,6 +31,7 @@ export function PartMenu({ label, width, onReset, isDefault, children }: PartMen
             <RotateCcw className="size-3.5" />
           </button>
         )}
+        {aside && <div className="ml-auto">{aside}</div>}
       </div>
       {children}
     </section>

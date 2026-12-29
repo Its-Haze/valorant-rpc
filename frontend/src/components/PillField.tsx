@@ -1,13 +1,9 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { pillLabel, splitText } from "../lib/textPills";
 
-const PILL_CLASS =
-  "bg-accent-bg-strong text-accent mx-px inline-block rounded-sm px-1.5 text-xs leading-5 font-medium select-none";
-
-/** The look of a pill, for showing one outside the field. */
-export function Pill({ name }: { name: string }) {
-  return <span className={PILL_CLASS}>{pillLabel(name)}</span>;
-}
+// Set like the words around it, so the field reads as the finished line and a
+// selection runs straight through.
+const PILL_CLASS = "text-accent underline decoration-accent-border underline-offset-4";
 
 export interface PillFieldHandle {
   /** Adds a pill where the cursor is. */
@@ -21,6 +17,8 @@ export interface PillFieldProps {
   onChange: (text: string) => void;
   /** Called once typing pauses, and with anything unsaved as it closes. */
   onCommit: (text: string) => void;
+  /** What each pill stands for right now, by token name. */
+  values: Record<string, string>;
   handle: MutableRefObject<PillFieldHandle | null>;
   label: string;
   placeholder: string;
@@ -28,10 +26,10 @@ export interface PillFieldProps {
 
 const COMMIT_DELAY_MS = 400;
 
-// A one-line text field where a {token} shows as a pill with a readable name.
+// A one-line text field where a {token} shows as what it stands for right now.
 // An <input> can't hold one, so this is an editable element whose content React
 // leaves alone.
-export function PillField({ initial, onChange, onCommit, handle, label, placeholder }: PillFieldProps) {
+export function PillField({ initial, onChange, onCommit, values, handle, label, placeholder }: PillFieldProps) {
   const field = useRef<HTMLDivElement>(null);
   const saved = useRef(initial);
   const timer = useRef(0);
@@ -47,15 +45,28 @@ export function PillField({ initial, onChange, onCommit, handle, label, placehol
 
   useEffect(() => {
     const el = field.current!;
-    el.replaceChildren(...toNodes(initial));
+    el.replaceChildren(...toNodes(initial, values));
     placeCaretAtEnd(el);
     return () => save(readText(el));
     // Only the first text is taken.
   }, []);
 
+  // The values load after the text is drawn.
+  useEffect(() => {
+    for (const pill of field.current!.querySelectorAll<HTMLElement>("[data-pill]")) fill(pill, values);
+  }, [values]);
+
+  // Half a pill can't be edited, so a selection that ends inside one takes all
+  // of it.
+  useEffect(() => {
+    const snap = () => snapToPills(field.current!);
+    document.addEventListener("mouseup", snap);
+    return () => document.removeEventListener("mouseup", snap);
+  }, []);
+
   function changed() {
     const el = field.current!;
-    pillTypedTokens(el);
+    pillTypedTokens(el, values);
     const text = readText(el);
     // Clearing the field leaves a line break behind, which hides the placeholder.
     if (text === "") el.replaceChildren();
@@ -76,7 +87,7 @@ export function PillField({ initial, onChange, onCommit, handle, label, placehol
       const after = document.createRange();
       after.selectNodeContents(el);
       after.setStart(at.endContainer, at.endOffset);
-      insertPill(name, /\S$/.test(readText(before.cloneContents())), /^\w/.test(readText(after.cloneContents())));
+      insertPill(name, values, /\S$/.test(readText(before.cloneContents())), /^\w/.test(readText(after.cloneContents())));
     },
   };
 
@@ -94,28 +105,99 @@ export function PillField({ initial, onChange, onCommit, handle, label, placehol
       onKeyDown={(e) => {
         if (e.key === "Enter") e.preventDefault();
       }}
+      onMouseDown={(e) => {
+        const pill = pillOf(e.target as Node);
+        if (!pill || e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.focus();
+        if (e.detail > 1) window.getSelection()!.selectAllChildren(pill);
+        else dragFromPill(e.currentTarget, pill, e.clientX);
+      }}
+      onCopy={(e) => {
+        e.preventDefault();
+        e.clipboardData.setData("text/plain", selectedText());
+      }}
+      onCut={(e) => {
+        e.preventDefault();
+        e.clipboardData.setData("text/plain", selectedText());
+        document.execCommand("delete");
+      }}
       onPaste={(e) => {
         e.preventDefault();
-        document.execCommand("insertText", false, e.clipboardData.getData("text/plain").replace(/\s+/g, " "));
+        const box = document.createElement("div");
+        box.append(...toNodes(e.clipboardData.getData("text/plain").replace(/\s+/g, " "), values));
+        document.execCommand("insertHTML", false, box.innerHTML);
       }}
       onDrop={(e) => e.preventDefault()}
-      className="border-border bg-surface-raised text-text empty:before:text-muted w-full cursor-text rounded-sm border px-3 py-1.5 text-sm leading-6 break-words whitespace-pre-wrap empty:before:content-[attr(data-placeholder)]"
+      className="border-border bg-surface-raised text-text empty:before:text-muted focus:border-transparent w-full cursor-text rounded-sm border px-3 py-1.5 text-sm leading-6 break-words whitespace-pre-wrap empty:before:content-[attr(data-placeholder)]"
     />
   );
 }
 
-function pillElement(name: string): HTMLElement {
+type Values = Record<string, string>;
+
+function pillElement(name: string, values: Values): HTMLElement {
   const pill = document.createElement("span");
   pill.contentEditable = "false";
   pill.dataset.pill = name;
   pill.className = PILL_CLASS;
-  pill.textContent = pillLabel(name);
+  fill(pill, values);
   return pill;
 }
 
-function toNodes(text: string): Node[] {
+function fill(pill: HTMLElement, values: Values) {
+  const name = pill.dataset.pill!;
+  pill.title = pillLabel(name);
+  pill.textContent = values[name] ?? pillLabel(name);
+}
+
+function pillOf(node: Node | null) {
+  return (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>("[data-pill]");
+}
+
+// The browser won't start a selection on something it can't edit, so one that
+// starts on a pill is drawn here: the whole pill, on to where the mouse is.
+function dragFromPill(el: HTMLElement, pill: HTMLElement, startX: number) {
+  const selection = window.getSelection()!;
+  const box = pill.getBoundingClientRect();
+  const index = Array.from(el.childNodes).indexOf(pill);
+  selection.collapse(el, startX < box.left + box.width / 2 ? index : index + 1);
+
+  const move = (e: MouseEvent) => {
+    if (Math.abs(e.clientX - startX) < 3) return;
+    const at = document.caretRangeFromPoint(e.clientX, e.clientY);
+    if (!at || !el.contains(at.startContainer) || pill.contains(at.startContainer)) {
+      selection.setBaseAndExtent(el, index, el, index + 1);
+      return;
+    }
+    const isBefore = at.comparePoint(el, index) >= 0;
+    selection.setBaseAndExtent(el, isBefore ? index + 1 : index, at.startContainer, at.startOffset);
+  };
+  document.addEventListener("mousemove", move);
+  document.addEventListener("mouseup", () => document.removeEventListener("mousemove", move), { once: true });
+}
+
+function snapToPills(el: HTMLElement) {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || !el.contains(selection.anchorNode)) return;
+  const range = selection.getRangeAt(0);
+  const [first, last] = [pillOf(range.startContainer), pillOf(range.endContainer)];
+  if (!first && !last) return;
+  if (first) range.setStartBefore(first);
+  if (last) range.setEndAfter(last);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+// The selected text with its pills as {token}s, so pasting brings them back.
+function selectedText(): string {
+  const selection = window.getSelection();
+  return selection?.rangeCount ? readText(selection.getRangeAt(0).cloneContents()) : "";
+}
+
+function toNodes(text: string, values: Values): Node[] {
   return splitText(text).map((piece) =>
-    "pill" in piece ? pillElement(piece.pill) : document.createTextNode(piece.text),
+    "pill" in piece ? pillElement(piece.pill, values) : document.createTextNode(piece.text),
   );
 }
 
@@ -132,8 +214,8 @@ function placeCaretAtEnd(el: HTMLElement) {
 }
 
 // Goes through the browser's own editing command, so Ctrl+Z still works.
-function insertPill(name: string, spaceBefore = false, spaceAfter = false) {
-  const pill = pillElement(name);
+function insertPill(name: string, values: Values, spaceBefore = false, spaceAfter = false) {
+  const pill = pillElement(name, values);
   pill.dataset.added = "";
   document.execCommand("insertHTML", false, (spaceBefore ? " " : "") + pill.outerHTML + (spaceAfter ? " " : ""));
   // The browser leaves the cursor in front of what it can't edit.
@@ -147,7 +229,7 @@ function insertPill(name: string, spaceBefore = false, spaceAfter = false) {
 }
 
 // Turns a {token} typed by hand into its pill.
-function pillTypedTokens(el: HTMLElement) {
+function pillTypedTokens(el: HTMLElement, values: Values) {
   for (const node of el.childNodes) {
     if (node.nodeType !== Node.TEXT_NODE) continue;
     let offset = 0;
@@ -162,8 +244,7 @@ function pillTypedTokens(el: HTMLElement) {
       const selection = window.getSelection()!;
       selection.removeAllRanges();
       selection.addRange(range);
-      // Editing fires another input event, which picks up the next one.
-      insertPill(piece.pill);
+      insertPill(piece.pill, values);
       return;
     }
   }
