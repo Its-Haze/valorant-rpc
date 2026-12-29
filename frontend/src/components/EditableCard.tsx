@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { DisplayPreview } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
 import { hideBroken } from "../lib/brokenImage";
 import { GameControllerIcon } from "./icons";
@@ -25,12 +25,15 @@ export interface EditableCardProps {
 // nothing keeps a dashed spot, so it can be brought back.
 export function EditableCard({ preview, appName, menu }: EditableCardProps) {
   const [open, setOpen] = useState<CardPart | null>(null);
+  // Both lines open their menu below the text, so neither one covers the other.
+  const text = useRef<HTMLDivElement>(null);
 
   const spot = (part: CardPart, shape: string, children: ReactNode) => (
     <Popover
       open={open === part}
       onOpenChange={(next) => setOpen(next ? part : null)}
       label={PART_LABELS[part]}
+      anchor={part === "details" || part === "state" ? text : undefined}
       trigger={
         <button
           type="button"
@@ -100,7 +103,7 @@ export function EditableCard({ preview, appName, menu }: EditableCardProps) {
             )}
           </span>
         </div>
-        <div className="flex min-w-0 flex-col items-start gap-1.5">
+        <div ref={text} className="flex min-w-0 flex-col items-start gap-1.5">
           <div className="px-1.5 text-sm font-semibold">{appName}</div>
           {line("details", preview.details, "text-sm")}
           {line("state", preview.state, "text-muted text-sm")}

@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 export interface PopoverProps {
   open: boolean;
@@ -7,15 +7,18 @@ export interface PopoverProps {
   /** The button it opens from. Has to take a ref, so a plain element. */
   trigger: ReactNode;
   label: string;
+  /** What the panel lines up with, when that isn't the trigger. */
+  anchor?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
 // A panel that drops down from the thing that was clicked. It scrolls inside
 // itself when the window is too small for it.
-export function Popover({ open, onOpenChange, trigger, label, children }: PopoverProps) {
+export function Popover({ open, onOpenChange, trigger, label, anchor, children }: PopoverProps) {
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
+      {anchor && <PopoverPrimitive.Anchor virtualRef={anchor as RefObject<HTMLElement>} />}
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           aria-label={label}
