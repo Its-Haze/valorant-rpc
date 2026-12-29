@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { GetTemplateTokens } from "../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
+import { GetTextParts } from "../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
+import type { TextPart } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
-import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
-import { lineText, withLine, type Line } from "../lib/displayPatch";
-import { LINE_IDEAS } from "../lib/lineIdeas";
+import { lineText, type Line } from "../lib/displayPatch";
 import type { PresenceContext, Scope } from "../lib/presenceContexts";
+import { OFFERED_PILLS, situationalPills } from "../lib/textPills";
 import { PART_LABELS } from "./EditableCard";
 import { PartMenu } from "./PartMenu";
-import { DebouncedTextField } from "./ui";
+import { Pill, PillField, type PillFieldHandle } from "./PillField";
 
 export interface LineOptionsProps {
   cfg: Config;
@@ -15,86 +15,57 @@ export interface LineOptionsProps {
   scope: Scope;
   line: Line;
   onPick: (text: string) => void;
-  /** Called once a choice is made. Typing your own text keeps it open. */
-  onDone: () => void;
 }
 
-// The choices for one of the card's lines, each shown as Discord would show it.
-export function LineOptions({ cfg, ctx, scope, line, onPick, onDone }: LineOptionsProps) {
+// One of the card's lines: either it follows the game, or it is the user's own
+// text. The card above shows the result while they type.
+export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps) {
   const value = lineText(cfg, scope, line);
-  const ideas = LINE_IDEAS[scope];
-  const [writing, setWriting] = useState(false);
-  const own = writing || (value !== "" && !ideas.includes(value));
+  const [own, setOwn] = useState(value !== "");
+  // Kept while the menu is open, so a look at the other option loses nothing.
+  const [draft, setDraft] = useState(value);
+  // The field saves what is left as it closes, which would undo the switch.
+  const following = useRef(!own);
 
-  // Blank comes first: it is the line without a pick of its own.
-  const [blank, ...previews] = useDisplayPreviews(
-    ctx,
-    ["", ...ideas].map((idea) => ({ ...cfg, ...withLine(cfg, scope, line, idea) })),
-  );
-  // With the rank or score turned off some of these read the same as another
-  // or as the blank line, so each text is offered once. The one in use wins.
-  const options = ideas
-    .map((idea, i) => ({ idea, text: previews[i]?.[line] ?? "" }))
-    .filter(({ idea, text }, i, all) => {
-      if (idea === value) return true;
-      if (text === "" || text === blank?.[line]) return false;
-      const same = all.filter((x) => x.text === text);
-      return !same.some((x) => x.idea === value) && same[0] === all[i];
-    });
-  const followsLabel = scope === "everywhere" ? "Automatic" : "Same as everywhere";
-
-  // The text field saves unsaved typing as it closes, which would undo a pick.
-  const picked = useRef(false);
-  function pick(text: string) {
-    picked.current = true;
-    onPick(text);
-    onDone();
+  function choose(next: boolean) {
+    following.current = !next;
+    setOwn(next);
+    onPick(next ? draft : "");
   }
 
+  const follows =
+    scope === "everywhere"
+      ? { label: "Automatic", hint: "Follows the game, so it always says what you're doing." }
+      : { label: "Same as everywhere", hint: "Shows what you picked under Everywhere." };
+
   return (
-    <PartMenu
-      label={PART_LABELS[line]}
-      width="w-[30rem]"
-      onReset={() => pick("")}
-      isDefault={value === "" && !writing}
-    >
-      <div role="radiogroup" aria-label={PART_LABELS[line]} className="grid grid-cols-2 gap-2">
-        <TextOption text={followsLabel} wide active={!own && value === ""} onPick={() => pick("")} />
-        {options.map((o) => (
-          <TextOption key={o.idea} text={o.text} active={!own && o.idea === value} onPick={() => pick(o.idea)} />
-        ))}
-        <TextOption text="Your own text" wide active={own} onPick={() => setWriting(true)} />
+    <PartMenu label={PART_LABELS[line]} width="w-[26rem]">
+      <div
+        role="radiogroup"
+        aria-label={PART_LABELS[line]}
+        className="bg-surface-raised grid grid-cols-2 gap-1 rounded-md p-1"
+      >
+        <Choice label={follows.label} active={!own} onPick={() => choose(false)} />
+        <Choice label="Your own text" active={own} onPick={() => choose(true)} />
       </div>
-      {!own && value === "" && scope === "everywhere" && (
-        <p className="text-muted text-xs">Automatic changes with the game, so it always says what you're doing.</p>
-      )}
-      {own && (
+      {own ? (
         <OwnText
+          cfg={cfg}
           ctx={ctx}
-          hint={
-            scope === "everywhere"
-              ? "Click one to add it. Where Discord can't show it, like a map in the lobby, the automatic text shows instead."
-              : "Click one to add it. Discord shows the real value, and leaves it out when there isn't one."
-          }
-          placeholder={`Leave it blank for ${followsLabel.toLowerCase()}`}
-          line={line}
-          value={value}
-          autoFocus={writing}
-          onCommit={(text) => picked.current || onPick(text)}
+          draft={draft}
+          fallback={scope === "everywhere" ? "the automatic text" : ""}
+          placeholder={`Blank is ${follows.label.toLowerCase()}`}
+          onChange={setDraft}
+          onCommit={(text) => following.current || onPick(text)}
         />
+      ) : (
+        <p className="text-muted text-xs">{follows.hint}</p>
       )}
     </PartMenu>
   );
 }
 
-interface TextOptionProps {
-  text: string;
-  active: boolean;
-  wide?: boolean;
-  onPick: () => void;
-}
-
-function TextOption({ text, active, wide, onPick }: TextOptionProps) {
+function Choice({ label, active, onPick }: { label: string; active: boolean; onPick: () => void }) {
   return (
     <button
       type="button"
@@ -102,53 +73,81 @@ function TextOption({ text, active, wide, onPick }: TextOptionProps) {
       aria-checked={active}
       onClick={onPick}
       className={
-        "press min-w-0 truncate rounded-md border px-3 py-1.5 text-left text-sm font-medium " +
-        (wide ? "col-span-2 " : "") +
-        (active ? "border-accent bg-accent-bg text-accent" : "border-border hover:border-accent-border")
+        "rounded-sm px-3 py-1 text-sm font-medium " +
+        (active ? "bg-accent-bg-strong text-accent" : "text-muted hover:text-text")
       }
     >
-      {text}
+      {label}
     </button>
   );
 }
 
 interface OwnTextProps {
+  cfg: Config;
   ctx: PresenceContext;
-  line: Line;
-  hint: string;
+  draft: string;
+  /** What shows where the text can't. Empty when it always can. */
+  fallback: string;
   placeholder: string;
-  value: string;
-  autoFocus: boolean;
+  onChange: (text: string) => void;
   onCommit: (text: string) => void;
 }
 
-function OwnText({ ctx, line, hint, placeholder, value, autoFocus, onCommit }: OwnTextProps) {
-  const [tokens, setTokens] = useState<string[]>([]);
+function OwnText({ cfg, ctx, draft, fallback, placeholder, onChange, onCommit }: OwnTextProps) {
+  const parts = useTextParts(ctx, cfg);
+  const field = useRef<PillFieldHandle>(null);
+  const missing = fallback ? situationalPills(draft) : [];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <PillField
+        initial={draft}
+        onChange={onChange}
+        onCommit={onCommit}
+        handle={field}
+        label="Your own text"
+        placeholder={placeholder}
+      />
+      <div role="group" aria-label="Add to your text" className="grid grid-cols-3 gap-x-1">
+        {parts.map((part) => (
+          <button
+            key={part.name}
+            type="button"
+            title={`Add ${part.example}`}
+            // Keeps the cursor where it is in the field.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => field.current?.insert(part.name)}
+            className="hover:bg-surface-raised flex min-w-0 items-center gap-1.5 rounded-sm px-1.5 py-1 text-left"
+          >
+            <Pill name={part.name} />
+            <span className="text-muted min-w-0 truncate text-xs">{part.example}</span>
+          </button>
+        ))}
+      </div>
+      {missing.length > 0 && (
+        <p className="text-muted text-xs">
+          Where there's no {missing.join(" or ").toLowerCase()}, {fallback} shows instead.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function useTextParts(ctx: PresenceContext, cfg: Config): TextPart[] {
+  const [parts, setParts] = useState<TextPart[]>([]);
+  const { show_rank, show_stats } = cfg.display.default;
   useEffect(() => {
     let cancelled = false;
-    GetTemplateTokens(ctx)
-      .then((t) => {
-        if (!cancelled) setTokens(t ?? []);
+    GetTextParts(ctx, cfg)
+      .then((all) => {
+        if (cancelled) return;
+        setParts(OFFERED_PILLS.flatMap((name) => all?.find((p) => p.name === name) ?? []));
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [ctx]);
-
-  return (
-    <div className="flex flex-col gap-2">
-      <DebouncedTextField
-        id={`${ctx}-${line}-own`}
-        aria-label="Your own text"
-        autoFocus={autoFocus}
-        value={value}
-        onCommit={onCommit}
-        insertable={tokens.map((t) => `{${t}}`)}
-        placeholder={placeholder}
-        className="border-border bg-surface-raised text-text w-full rounded-sm border px-3 py-1.5 text-sm"
-      />
-      <p className="text-muted text-xs">{hint}</p>
-    </div>
-  );
+    // Only these two settings change which parts there are.
+  }, [ctx, show_rank, show_stats]);
+  return parts;
 }

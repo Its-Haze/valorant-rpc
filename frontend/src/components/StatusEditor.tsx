@@ -51,7 +51,6 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
             scope={scope}
             line={part}
             onPick={(text) => void applyPatch((c) => withLine(c, scope, part, text))}
-            onDone={close}
           />
         );
       }}

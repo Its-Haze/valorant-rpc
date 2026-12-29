@@ -151,9 +151,10 @@ func (s *guiService) GetConfigBounds() app.ConfigBounds {
 	return s.app.GetConfigBounds()
 }
 
-// GetTemplateTokens returns the {token} names valid for ctx.
-func (s *guiService) GetTemplateTokens(ctx string) []string {
-	return s.app.GetTemplateTokens(ctx)
+// GetTextParts returns the {token} names a line can use in ctx, each with an
+// example of what it shows.
+func (s *guiService) GetTextParts(ctx string, cfg config.Config) []app.TextPart {
+	return s.app.GetTextParts(ctx, cfg)
 }
 
 // GetRecentLogs returns the buffered log lines, oldest first.

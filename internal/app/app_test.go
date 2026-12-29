@@ -329,17 +329,29 @@ func TestApp_GetDisplayPreview_DropsTheEmblemWithTheRank(t *testing.T) {
 	}
 }
 
-func TestApp_GetTemplateTokens(t *testing.T) {
+func TestApp_GetTextParts(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
-
-	got := a.GetTemplateTokens("in-client")
-	// No rank: in client the tier follows a queue the player did not choose.
-	want := []string{"mode", "party", "party_size", "max_party_size", "riot_id", "account_level", "availability", "idle"}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("GetTemplateTokens(in-client) = %v, want %v", got, want)
+	examples := func(ctx string, cfg config.Config) map[string]string {
+		out := map[string]string{}
+		for _, p := range a.GetTextParts(ctx, cfg) {
+			out[p.Name] = p.Example
+		}
+		return out
 	}
-	if got := a.GetTemplateTokens("bogus"); got != nil {
-		t.Errorf("GetTemplateTokens(bogus) = %v, want nil", got)
+
+	all := examples("in-match", displayConfig(true, true, config.ImageAgent))
+	if all["map"] != "Ascent" || all["score"] != "7-5" || all["rank"] != "Immortal 2" {
+		t.Errorf("in-match parts = %v", all)
+	}
+	off := examples("in-match", displayConfig(false, false, config.ImageAgent))
+	if off["rank"] != "" || off["score"] != "" || off["map"] != "Ascent" {
+		t.Errorf("parts with the rank and score off = %v", off)
+	}
+	if got := examples("in-client", displayConfig(true, true, config.ImageAgent)); got["map"] != "" || got["rank"] != "" {
+		t.Errorf("in-client offers what it can't show: %v", got)
+	}
+	if got := a.GetTextParts("bogus", *config.DefaultConfig()); got != nil {
+		t.Errorf("unknown context = %v, want nil", got)
 	}
 }
 

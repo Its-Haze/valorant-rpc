@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/its-haze/valorant-rpc/internal/config"
 	"github.com/its-haze/valorant-rpc/internal/content"
 	"github.com/its-haze/valorant-rpc/internal/presence/template"
 	"github.com/its-haze/valorant-rpc/internal/state"
@@ -51,4 +52,22 @@ func previewState(ctx template.Context, cat *content.Catalogue) *state.State {
 		st.AgentID, _ = cat.AgentUUIDByDeveloperName(previewAgent)
 	}
 	return st
+}
+
+// previewSample is the text data matching previewState, without what cfg
+// switches off.
+func previewSample(ctx template.Context, cfg *config.Config, cat *content.Catalogue) map[string]string {
+	sample := template.SampleData(ctx)
+	if !cfg.Display.Default.ShowRank {
+		delete(sample, "rank")
+	}
+	if !cfg.Display.Default.ShowStats {
+		for _, name := range []string{"score", "score_ally", "score_enemy"} {
+			delete(sample, name)
+		}
+	}
+	if agent, ok := cat.Agent(previewState(ctx, cat).AgentID, types.DefaultLocale); ok {
+		sample["agent"] = agent.Name
+	}
+	return sample
 }

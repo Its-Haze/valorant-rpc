@@ -15,7 +15,6 @@ import (
 	"github.com/its-haze/valorant-rpc/internal/presence/template"
 	"github.com/its-haze/valorant-rpc/internal/state"
 	"github.com/its-haze/valorant-rpc/internal/version"
-	"github.com/its-haze/valorant-rpc/pkg/types"
 )
 
 // Pauser is the runtime pause control the daemon exposes. Kept as a local
@@ -306,10 +305,34 @@ func (a *App) SubscribeSettings() <-chan *config.Config {
 	return a.store.Subscribe()
 }
 
-// GetTemplateTokens returns the {token} names valid for ctx, so the Display
-// screen can show a reference next to each editor. Nil for an unknown ctx.
-func (a *App) GetTemplateTokens(ctx string) []string {
-	return template.KnownTokens(template.Context(ctx))
+// TextPart is one {token} a line can carry, with what it stands for in the
+// sample the previews use.
+type TextPart struct {
+	Name    string `json:"name"`
+	Example string `json:"example"`
+}
+
+// GetTextParts returns the tokens that show something in ctx under cfg. One
+// that is switched off, like the rank, is left out.
+func (a *App) GetTextParts(ctx string, cfg config.Config) []TextPart {
+	tctx := template.Context(ctx)
+	sample := previewSample(tctx, &cfg, a.snapshot())
+	var parts []TextPart
+	for _, name := range template.KnownTokens(tctx) {
+		if sample[name] != "" {
+			parts = append(parts, TextPart{Name: name, Example: sample[name]})
+		}
+	}
+	return parts
+}
+
+// snapshot is the current catalogue. Nil is fine: every lookup misses and the
+// app icon stands in.
+func (a *App) snapshot() *content.Catalogue {
+	if a.catalogue == nil {
+		return nil
+	}
+	return a.catalogue.Snapshot()
 }
 
 // TemplatePreview is the rendered result of one presence template pair against
@@ -348,31 +371,14 @@ func (a *App) GetDisplayPreview(ctx string, cfg config.Config) (DisplayPreview, 
 	if !template.IsContext(tctx) {
 		return DisplayPreview{}, fmt.Errorf("unknown presence context %q", ctx)
 	}
-	sample := template.SampleData(tctx)
-	if !cfg.Display.Default.ShowRank {
-		sample["rank"] = ""
-	}
-	if !cfg.Display.Default.ShowStats {
-		sample["score"] = ""
-		sample["score_ally"] = ""
-		sample["score_enemy"] = ""
-	}
-
-	// A nil catalogue is fine: every lookup misses and the app icon stands in.
-	var cat *content.Catalogue
-	if a.catalogue != nil {
-		cat = a.catalogue.Snapshot()
-	}
+	cat := a.snapshot()
 	st := previewState(tctx, cat)
-	if agent, ok := cat.Agent(st.AgentID, types.DefaultLocale); ok {
-		sample["agent"] = agent.Name
-	}
 
 	// The images come from the code that builds real presences, so the preview
 	// can't disagree with Discord.
 	rpc := discord.MapStateToPresence(st, &cfg, cat)
 	return DisplayPreview{
-		TemplatePreview: textPreview(cfg.RenderText(tctx, sample)),
+		TemplatePreview: textPreview(cfg.RenderText(tctx, previewSample(tctx, &cfg, cat))),
 		LargeImage:      rpc.LargeImage,
 		SmallImage:      rpc.SmallImage,
 	}, nil
