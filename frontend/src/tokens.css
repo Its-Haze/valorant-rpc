@@ -15,6 +15,7 @@
   /* A switch that is off: a solid track, so it reads as a control. */
   --color-switch-off: #858da1;
   --color-switch-border: transparent;
+  --color-switch-on-border: transparent;
   --color-switch-thumb: #ffffff;
   --color-accent: #2f5aa8;
   --color-accent-text: #ffffff;
@@ -64,9 +65,10 @@
     --color-text: #e8eaf0;
     --color-text-muted: #9198a8;
     --color-text-disabled: #80838a;
-    --color-switch-off: #20242f;
-    --color-switch-border: #2b2f3c;
-    --color-switch-thumb: #181b24;
+    --color-switch-off: #3a4154;
+    --color-switch-border: #6b738a;
+    --color-switch-on-border: #2b2f3c;
+    --color-switch-thumb: #c3c9d6;
     --color-accent: #7aa4ff;
     --color-accent-text: #06101f;
     --color-accent-bg: #1d222f;
@@ -91,9 +93,10 @@
   --color-text: #e8eaf0;
   --color-text-muted: #9198a8;
   --color-text-disabled: #80838a;
-  --color-switch-off: #20242f;
-  --color-switch-border: #2b2f3c;
-  --color-switch-thumb: #181b24;
+  --color-switch-off: #3a4154;
+  --color-switch-border: #6b738a;
+  --color-switch-on-border: #2b2f3c;
+  --color-switch-thumb: #c3c9d6;
   --color-accent: #7aa4ff;
   --color-accent-text: #06101f;
   --color-accent-bg: #1d222f;

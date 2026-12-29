@@ -15,6 +15,7 @@
   --color-disabled: var(--color-text-disabled);
   --color-switch-off: var(--color-switch-off);
   --color-switch-border: var(--color-switch-border);
+  --color-switch-on-border: var(--color-switch-on-border);
   --color-switch-thumb: var(--color-switch-thumb);
   --color-accent: var(--color-accent);
   --color-accent-text: var(--color-accent-text);
