@@ -1,4 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
+import { X } from "lucide-react";
+import { moveWithKey, select, selectWithMouse, selectedSpan, stepsOf, tidyRemoval } from "../lib/fieldSelection";
 import { pillLabel, splitText } from "../lib/textPills";
 
 export interface PillFieldHandle {
@@ -52,20 +54,12 @@ export function PillField({ initial, onChange, onCommit, values, handle, label, 
     for (const pill of field.current!.querySelectorAll<HTMLElement>("[data-pill]")) fill(pill, values);
   }, [values]);
 
-  // Half a pill can't be edited, so a selection that ends inside one takes all
-  // of it.
-  useEffect(() => {
-    const snap = () => snapToPills(field.current!);
-    document.addEventListener("mouseup", snap);
-    return () => document.removeEventListener("mouseup", snap);
-  }, []);
-
   // A pill has a fill of its own, so it has to be told when it is selected.
   useEffect(() => {
     const mark = () => {
       const selection = window.getSelection();
       for (const pill of field.current!.querySelectorAll<HTMLElement>("[data-pill]")) {
-        pill.toggleAttribute("data-selected", !!selection && !selection.isCollapsed && selection.containsNode(pill, true));
+        pill.toggleAttribute("data-selected", !!selection && !selection.isCollapsed && selection.containsNode(pill));
       }
     };
     document.addEventListener("selectionchange", mark);
@@ -108,45 +102,71 @@ export function PillField({ initial, onChange, onCommit, values, handle, label, 
   };
 
   return (
-    <div
-      ref={field}
-      role="textbox"
-      aria-label={label}
-      aria-placeholder={placeholder}
-      data-placeholder={placeholder}
-      contentEditable
-      suppressContentEditableWarning
-      spellCheck={false}
-      onInput={changed}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.preventDefault();
-      }}
-      onMouseDown={(e) => {
-        const pill = pillOf(e.target as Node);
-        if (!pill || e.button !== 0) return;
-        e.preventDefault();
-        e.currentTarget.focus();
-        if (e.detail > 1) window.getSelection()!.selectAllChildren(pill);
-        else dragFromPill(e.currentTarget, pill, e.clientX);
-      }}
-      onCopy={(e) => {
-        e.preventDefault();
-        e.clipboardData.setData("text/plain", selectedText());
-      }}
-      onCut={(e) => {
-        e.preventDefault();
-        e.clipboardData.setData("text/plain", selectedText());
-        document.execCommand("delete");
-      }}
-      onPaste={(e) => {
-        e.preventDefault();
-        const box = document.createElement("div");
-        box.append(...toNodes(e.clipboardData.getData("text/plain").replace(/\s+/g, " "), values));
-        document.execCommand("insertHTML", false, box.innerHTML);
-      }}
-      onDrop={(e) => e.preventDefault()}
-      className="border-border bg-surface-raised text-text empty:before:text-muted focus:border-transparent w-full cursor-text rounded-sm border px-3 py-1.5 text-sm leading-6 break-words whitespace-pre-wrap empty:before:content-[attr(data-placeholder)]"
-    />
+    <div className="relative">
+      <div
+        ref={field}
+        role="textbox"
+        aria-label={label}
+        aria-placeholder={placeholder}
+        data-placeholder={placeholder}
+        contentEditable
+        suppressContentEditableWarning
+        spellCheck={false}
+        onInput={changed}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || moveWithKey(e.currentTarget, e)) e.preventDefault();
+          if ((e.key !== "Backspace" && e.key !== "Delete") || e.ctrlKey || e.altKey || e.metaKey) return;
+          const span = selectedSpan(e.currentTarget);
+          if (!span) return;
+          if (span.from === span.to) {
+            // One character is the browser's to delete, a pill is not.
+            const next = e.key === "Backspace" ? span.from - 1 : span.from;
+            if (!stepsOf(e.currentTarget)[next]?.pill) return;
+            select(e.currentTarget, next, next + 1);
+          }
+          e.preventDefault();
+          removeSelected(e.currentTarget);
+        }}
+        onMouseDown={(e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          e.currentTarget.focus();
+          selectWithMouse(e.currentTarget, e);
+        }}
+        onCopy={(e) => {
+          e.preventDefault();
+          e.clipboardData.setData("text/plain", selectedText());
+        }}
+        onCut={(e) => {
+          e.preventDefault();
+          e.clipboardData.setData("text/plain", selectedText());
+          removeSelected(e.currentTarget);
+        }}
+        onPaste={(e) => {
+          e.preventDefault();
+          const box = document.createElement("div");
+          box.append(...toNodes(e.clipboardData.getData("text/plain").replace(/\s+/g, " "), values));
+          document.execCommand("insertHTML", false, box.innerHTML);
+        }}
+        onDrop={(e) => e.preventDefault()}
+        className="peer border-border bg-surface-raised text-text empty:before:text-muted focus:border-transparent w-full cursor-text rounded-sm border py-1.5 pr-9 pl-3 text-sm leading-6 break-words whitespace-pre-wrap empty:before:content-[attr(data-placeholder)]"
+      />
+      <button
+        type="button"
+        title="Clear"
+        aria-label="Clear the text"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          const el = field.current!;
+          el.focus();
+          select(el, 0, stepsOf(el).length);
+          document.execCommand("delete");
+        }}
+        className="text-muted hover:bg-border hover:text-text absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-sm peer-empty:hidden"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
+    </div>
   );
 }
 
@@ -167,42 +187,14 @@ function fill(pill: HTMLElement, values: Values) {
   pill.textContent = values[name] ?? pillLabel(name);
 }
 
-function pillOf(node: Node | null) {
-  return (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>("[data-pill]");
-}
-
-// The browser won't start a selection on something it can't edit, so one that
-// starts on a pill is drawn here: the whole pill, on to where the mouse is.
-function dragFromPill(el: HTMLElement, pill: HTMLElement, startX: number) {
-  const selection = window.getSelection()!;
-  const box = pill.getBoundingClientRect();
-  const index = Array.from(el.childNodes).indexOf(pill);
-  selection.collapse(el, startX < box.left + box.width / 2 ? index : index + 1);
-
-  const move = (e: MouseEvent) => {
-    if (Math.abs(e.clientX - startX) < 3) return;
-    const at = document.caretRangeFromPoint(e.clientX, e.clientY);
-    if (!at || !el.contains(at.startContainer) || pill.contains(at.startContainer)) {
-      selection.setBaseAndExtent(el, index, el, index + 1);
-      return;
-    }
-    const isBefore = at.comparePoint(el, index) >= 0;
-    selection.setBaseAndExtent(el, isBefore ? index + 1 : index, at.startContainer, at.startOffset);
-  };
-  document.addEventListener("mousemove", move);
-  document.addEventListener("mouseup", () => document.removeEventListener("mousemove", move), { once: true });
-}
-
-function snapToPills(el: HTMLElement) {
-  const selection = window.getSelection();
-  if (!selection || selection.isCollapsed || !el.contains(selection.anchorNode)) return;
-  const range = selection.getRangeAt(0);
-  const [first, last] = [pillOf(range.startContainer), pillOf(range.endContainer)];
-  if (!first && !last) return;
-  if (first) range.setStartBefore(first);
-  if (last) range.setEndAfter(last);
-  selection.removeAllRanges();
-  selection.addRange(range);
+// Deletes what is selected, along with a dot it would leave dangling.
+function removeSelected(el: HTMLElement) {
+  const span = selectedSpan(el);
+  if (!span) return;
+  const tidy = tidyRemoval(stepsOf(el).map((step) => step.char), span);
+  if (tidy) select(el, tidy.from, tidy.to);
+  if (tidy?.join) document.execCommand("insertText", false, tidy.join);
+  else document.execCommand("delete");
 }
 
 // The selected text with its pills as {token}s, so pasting brings them back.
