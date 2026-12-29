@@ -21,7 +21,7 @@ Riot's string subdividing `MENUS`: `DEFAULT`, `MATCHMAKING`, `CUSTOM_GAME_SETUP`
 _Avoid_: lobby state, queue state
 
 **Context**:
-One of the six situations a presence is built for: `in-client`, `in-lobby`, `in-queue`, `custom-game`, `agent-select`, `in-match`. Derived from session loop state, party state and the menu screen by `State.PhaseContext()`. Each maps to one builder and one user-editable template pair. The exact strings are config keys, pinned on the Go side by `TestContextKeysAreStable` and duplicated in `frontend/src/lib/presenceContexts.ts`.
+One of the six situations a presence is built for: `in-client`, `in-lobby`, `in-queue`, `custom-game`, `agent-select`, `in-match`. Derived from session loop state, party state and the menu screen by `State.PhaseContext()`. Each maps to one builder. The user sets one status for all of them (`everywhere`), and `per_situation` turns on a template pair per context that overrides it; a blank line follows `everywhere`, and a blank there follows the built-in text. The exact strings are config keys, pinned on the Go side by `TestContextKeysAreStable` and duplicated in `frontend/src/lib/presenceContexts.ts`.
 _Avoid_: phase, mode (mode means something else, below)
 
 **Menu screen**:

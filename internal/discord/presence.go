@@ -221,7 +221,7 @@ func buildAgentSelect(v view) *RPCData {
 // card rather than to the map, so a Riot log change costs the agent art and
 // nothing else.
 func buildInMatch(v view) *RPCData {
-	choice := v.cfg.Display.MatchImage
+	choice := v.cfg.LargeImage(true)
 	image, text := v.chosenImage(choice), v.tokens["riot_id"]
 	switch {
 	case v.hasAgent && choice.Source == config.ImageAgent:
@@ -233,7 +233,7 @@ func buildInMatch(v view) *RPCData {
 }
 
 // mainImage is the large image for every context before a match.
-func (v view) mainImage() string { return v.chosenImage(v.cfg.Display.MainImage) }
+func (v view) mainImage() string { return v.chosenImage(v.cfg.LargeImage(false)) }
 
 // chosenImage resolves a large-image setting. Anything but the logo and a
 // custom link is the card, which is also what a missing agent falls back to.
@@ -287,11 +287,10 @@ func (v view) isRanked() bool {
 	return string(v.st.QueueID) == competitiveQueue && !v.st.IsCustomGame()
 }
 
-// render applies the user's templates for ctx and hangs the chosen art on
+// render applies the user's text for ctx and hangs the chosen art on
 // the result. Every context is timed from when it was entered.
 func (v view) render(ctx template.Context, largeImage, largeText string) *RPCData {
-	pair := v.cfg.Presence.Templates[string(ctx)]
-	details, stateLine, _ := template.RenderPair(ctx, pair.Details, pair.State, v.tokens)
+	details, stateLine, _ := v.cfg.RenderText(ctx, v.tokens)
 
 	// Unlike league-rpc, the credit line is not moved up to the large art
 	// when the emblem claims the hover: that art names the agent or the player.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DefaultConfig } from "./testFixtures";
-import { withLine, withShowInClient, withShowRank, withShowStats } from "./displayPatch";
+import { lineText, withLine, withShowInClient, withShowRank, withShowStats } from "./displayPatch";
 
 describe("withShowRank", () => {
   it("sets show_rank and keeps sibling display fields", () => {
@@ -33,6 +33,14 @@ describe("withShowInClient", () => {
 });
 
 describe("withLine", () => {
+  it("sets the text for everywhere without touching a situation", () => {
+    const cfg = DefaultConfig();
+    const patch = withLine(cfg, "everywhere", "state", "hello");
+    expect(patch).toEqual({ everywhere: { ...cfg.everywhere, state: "hello" } });
+    expect(lineText({ ...cfg, ...patch }, "everywhere", "state")).toBe("hello");
+    expect(lineText({ ...cfg, ...patch }, "in-match", "state")).toBe("");
+  });
+
   it("changes one line and keeps the other line and situations", () => {
     const cfg = DefaultConfig();
     const patch = withLine(cfg, "in-match", "details", "hello");

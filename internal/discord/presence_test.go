@@ -221,6 +221,7 @@ func TestInMatchHonoursTheCardSetting(t *testing.T) {
 	st.AgentID = jettUUID
 
 	cfg := presenceConfig()
+	cfg.PerSituation = true
 	cfg.Display.MatchImage.Source = config.ImagePlayerCard
 
 	rpc := MapStateToPresence(st, cfg, cat)
@@ -246,6 +247,7 @@ func TestImageChoicesApplyEverywhere(t *testing.T) {
 		inMatch := ctx == types.ContextInMatch
 
 		cfg := presenceConfig()
+		cfg.PerSituation = true
 		cfg.Display.MainImage, cfg.Display.Badge = custom, custom
 		rpc := MapStateToPresence(st, cfg, cat)
 		if rpc.SmallImage != link {
@@ -256,6 +258,7 @@ func TestImageChoicesApplyEverywhere(t *testing.T) {
 		}
 
 		cfg = presenceConfig()
+		cfg.PerSituation = true
 		cfg.Display.MatchImage = custom
 		cfg.Display.Badge.Source = config.ImageHidden
 		rpc = MapStateToPresence(st, cfg, cat)
@@ -267,6 +270,7 @@ func TestImageChoicesApplyEverywhere(t *testing.T) {
 		}
 
 		cfg = presenceConfig()
+		cfg.PerSituation = true
 		cfg.Display.MainImage.Source = config.ImageValorantLogo
 		cfg.Display.MatchImage.Source = config.ImageValorantLogo
 		cfg.Display.Badge.Source = config.ImageValorantLogo
@@ -381,6 +385,7 @@ func TestIdleRendersInEveryContext(t *testing.T) {
 	for _, st := range []*state.State{inClientState(), inMatchState()} {
 		st.IsIdle = true
 		cfg := presenceConfig()
+		cfg.PerSituation = true
 		// Put the token somewhere guaranteed for this check, since not every
 		// default carries {idle}.
 		cfg.Presence.Templates[string(st.PhaseContext())] = config.TemplatePair{
@@ -483,6 +488,7 @@ func TestShouldClearPresenceFollowsTheInClientToggle(t *testing.T) {
 // The user's own templates win over the defaults.
 func TestUserTemplatesOverrideTheDefaults(t *testing.T) {
 	cfg := presenceConfig()
+	cfg.PerSituation = true
 	cfg.Presence.Templates[string(types.ContextInClient)] = config.TemplatePair{
 		Details: "lvl {account_level}", State: "{riot_id}",
 	}
@@ -493,6 +499,49 @@ func TestUserTemplatesOverrideTheDefaults(t *testing.T) {
 	}
 	if rpc.State != "Haze#EUW" {
 		t.Errorf("state = %q, want the override", rpc.State)
+	}
+}
+
+// One choice covers every situation, and the overrides only win while they are
+// switched on.
+func TestEverywhereAppliesToEverySituation(t *testing.T) {
+	cat := testCatalogue(t)
+	const link = "https://example.com/cat.gif"
+
+	for ctx, st := range everyContextState() {
+		st.AgentID = jettUUID
+		cfg := presenceConfig()
+		cfg.Everywhere.Image = config.ImageChoice{Source: config.ImageCustom, URL: link}
+		cfg.Everywhere.Details = "gg {agent}"
+		cfg.Display.MainImage.Source = config.ImageValorantLogo
+		cfg.Display.MatchImage.Source = config.ImageValorantLogo
+		cfg.Presence.Templates[string(ctx)] = config.TemplatePair{Details: "override"}
+
+		automatic := MapStateToPresence(st, presenceConfig(), cat)
+		want := automatic.Details
+		if ctx == types.ContextInMatch {
+			want = "gg Jett"
+		}
+		rpc := MapStateToPresence(st, cfg, cat)
+		if rpc.LargeImage != link || rpc.Details != want {
+			t.Errorf("%q = %q / %q, want the everywhere settings", ctx, rpc.LargeImage, rpc.Details)
+		}
+		if rpc.State != automatic.State {
+			t.Errorf("%q state = %q, want the automatic %q", ctx, rpc.State, automatic.State)
+		}
+
+		cfg.PerSituation = true
+		rpc = MapStateToPresence(st, cfg, cat)
+		if rpc.LargeImage != valorantLogoURL || rpc.Details != "override" {
+			t.Errorf("%q = %q / %q, want the override", ctx, rpc.LargeImage, rpc.Details)
+		}
+
+		// Text with nothing to say here must not leave the line empty.
+		cfg = presenceConfig()
+		cfg.Everywhere.Details = "{score}"
+		if rpc = MapStateToPresence(st, cfg, cat); ctx != types.ContextInMatch && rpc.Details != automatic.Details {
+			t.Errorf("%q details = %q, want the automatic %q", ctx, rpc.Details, automatic.Details)
+		}
 	}
 }
 
@@ -721,6 +770,7 @@ func TestDeathmatchKillsTokenStaysAvailable(t *testing.T) {
 	cat := testCatalogue(t)
 
 	cfg := presenceConfig()
+	cfg.PerSituation = true
 	cfg.Display.Default.ShowKills = true
 	cfg.Presence.Templates["in-match"] = config.TemplatePair{Details: "{mode}", State: "{kills}"}
 
@@ -738,6 +788,7 @@ func TestKillsTokenIsSingularForOneKill(t *testing.T) {
 	cat := testCatalogue(t)
 
 	cfg := presenceConfig()
+	cfg.PerSituation = true
 	cfg.Display.Default.ShowKills = true
 	cfg.Presence.Templates["in-match"] = config.TemplatePair{Details: "{mode}", State: "{kills}"}
 
@@ -769,6 +820,7 @@ func TestDeathmatchKillsStayHiddenWhileTheSettingIsOff(t *testing.T) {
 	cat := testCatalogue(t)
 
 	cfg := presenceConfig()
+	cfg.PerSituation = true
 	cfg.Display.Default.ShowKills = false
 	cfg.Presence.Templates["in-match"] = config.TemplatePair{Details: "{mode}", State: "In a match · {kills}"}
 

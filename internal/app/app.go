@@ -330,7 +330,7 @@ func (a *App) RenderTemplatePreview(ctx string, tmpl config.TemplatePair, sample
 	if len(sample) == 0 {
 		sample = template.SampleData(tctx)
 	}
-	return renderTemplatePair(tctx, tmpl, sample), nil
+	return textPreview(template.RenderPair(tctx, tmpl.Details, tmpl.State, sample)), nil
 }
 
 // DisplayPreview is one presence context as Discord would show it under a set
@@ -372,17 +372,15 @@ func (a *App) GetDisplayPreview(ctx string, cfg config.Config) (DisplayPreview, 
 	// can't disagree with Discord.
 	rpc := discord.MapStateToPresence(st, &cfg, cat)
 	return DisplayPreview{
-		TemplatePreview: renderTemplatePair(tctx, cfg.Presence.Templates[ctx], sample),
+		TemplatePreview: textPreview(cfg.RenderText(tctx, sample)),
 		LargeImage:      rpc.LargeImage,
 		SmallImage:      rpc.SmallImage,
 	}, nil
 }
 
-// renderTemplatePair renders tmpl for tctx against sample and collects any
-// unknown-token warnings, shared by RenderTemplatePreview and GetDisplayPreview.
-func renderTemplatePair(tctx template.Context, tmpl config.TemplatePair, sample map[string]string) TemplatePreview {
-	details, state, unknown := template.RenderPair(tctx, tmpl.Details, tmpl.State, sample)
-
+// textPreview turns the engine's result into a preview, with a warning for
+// each unknown token.
+func textPreview(details, state string, unknown []string) TemplatePreview {
 	var warnings []string
 	for _, name := range unknown {
 		warnings = append(warnings, fmt.Sprintf("unknown token {%s}", name))

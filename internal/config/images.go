@@ -8,12 +8,13 @@ import (
 
 // Where a presence image comes from. Each setting accepts its own subset.
 const (
-	ImageAuto         = "auto"        // the rank emblem in ranked, the logo elsewhere
+	ImageAuto         = "auto"        // follows the game: see LargeImage and the badge
 	ImageAgent        = "agent"       // the agent being played, or the card if it can't be read
 	ImagePlayerCard   = "player_card" // the equipped player card
 	ImageValorantLogo = "valorant_logo"
 	ImageCustom       = "custom" // the choice's URL
 	ImageHidden       = "hidden"
+	ImageSame         = "same" // whatever is set for everywhere
 )
 
 // MaxImageURLLength keeps a custom link within what Discord accepts. A longer
@@ -29,9 +30,10 @@ type ImageChoice struct {
 
 // The sources each setting accepts, its default first.
 var (
-	mainSources  = []string{ImagePlayerCard, ImageValorantLogo, ImageCustom}
-	matchSources = []string{ImageAgent, ImagePlayerCard, ImageValorantLogo, ImageCustom}
-	badgeSources = []string{ImageAuto, ImageValorantLogo, ImageCustom, ImageHidden}
+	sharedSources = []string{ImageAuto, ImagePlayerCard, ImageValorantLogo, ImageCustom}
+	mainSources   = []string{ImageSame, ImagePlayerCard, ImageValorantLogo, ImageCustom}
+	matchSources  = []string{ImageSame, ImageAgent, ImagePlayerCard, ImageValorantLogo, ImageCustom}
+	badgeSources  = []string{ImageAuto, ImageValorantLogo, ImageCustom, ImageHidden}
 )
 
 type imageSetting struct {
@@ -42,9 +44,27 @@ type imageSetting struct {
 
 func (c *Config) imageSettings() []imageSetting {
 	return []imageSetting{
+		{"everywhere.image", &c.Everywhere.Image, sharedSources},
 		{"display.main_image", &c.Display.MainImage, mainSources},
 		{"display.match_image", &c.Display.MatchImage, matchSources},
 		{"display.badge", &c.Display.Badge, badgeSources},
+	}
+}
+
+// LargeImage is the large image in effect. Left on automatic it is the agent
+// during a match and the player card the rest of the time.
+func (c *Config) LargeImage(inMatch bool) ImageChoice {
+	own, auto := c.Display.MainImage, ImagePlayerCard
+	if inMatch {
+		own, auto = c.Display.MatchImage, ImageAgent
+	}
+	switch {
+	case c.PerSituation && own.Source != ImageSame:
+		return own
+	case c.Everywhere.Image.Source == ImageAuto:
+		return ImageChoice{Source: auto}
+	default:
+		return c.Everywhere.Image
 	}
 }
 
