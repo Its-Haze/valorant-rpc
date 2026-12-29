@@ -31,3 +31,12 @@ export function GitHubIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+// The app's own V mark, as on its icon and website.
+export function ValorantRpcMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="60 59 121 121" fill="currentColor" aria-hidden className={className}>
+      <path d="M60 71 140 170H100L60 120ZM181 71V120L168 137H127Z" />
+    </svg>
+  );
+}

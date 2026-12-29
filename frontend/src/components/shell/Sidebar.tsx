@@ -1,9 +1,9 @@
-import { CircleArrowUp, Eye, Globe, Heart, House, Info, LifeBuoy, MessageCircleQuestion, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { CircleArrowUp, Eye, Heart, House, Info, LifeBuoy, MessageCircleQuestion, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { useStatus } from "../../hooks/useStatus";
 import { useUpdateStatus } from "../../hooks/useUpdateStatus";
 import { summarizeConnection, type ConnectionTone } from "../../lib/connectionStatus";
-import { DiscordIcon, GitHubIcon } from "../icons";
+import { DiscordIcon, GitHubIcon, ValorantRpcMark } from "../icons";
 import { DISCORD_COMMUNITY_URL, GITHUB_REPO_URL, SUPPORT_URL, WEBSITE_URL, openExternal } from "../../lib/links";
 import { SECTIONS, type Section } from "../../lib/route";
 import { type ThemeSetting } from "../../lib/theme";
@@ -107,8 +107,19 @@ export function Sidebar({ active, onNavigate, theme, onThemeChange, themeDisable
       </button>
 
       <div className="border-border flex flex-col gap-2 border-t pt-2">
-        <SidebarLink href={WEBSITE_URL} icon={<Globe className="size-5" />}>
-          Website
+        {/* The app's own site, so it wears the app's icon and address. */}
+        <SidebarLink
+          href={WEBSITE_URL}
+          icon={
+            <span className="bg-brand grid size-6 place-items-center rounded-sm text-white">
+              <ValorantRpcMark className="size-4" />
+            </span>
+          }
+        >
+          <span className="flex flex-col leading-tight">
+            <span className="text-text">Website</span>
+            <span className="text-xs font-normal">valorantrpc.app</span>
+          </span>
         </SidebarLink>
         <SidebarLink href={DISCORD_COMMUNITY_URL} icon={<DiscordIcon className="size-5" />}>
           Discord

@@ -24,6 +24,8 @@
   --color-star: #b3760a;
   /* Same treatment for the support heart: violet deep enough to read on light. */
   --color-heart: #7c3aed;
+  /* The red of the app's own V mark. */
+  --color-brand: #e0384a;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -68,6 +70,7 @@
     --color-danger-text: #1a0507;
     --color-star: #f7c948;
     --color-heart: #cba6f7;
+    --color-brand: #f04b59;
   }
 }
 
@@ -91,4 +94,5 @@
   --color-danger-text: #1a0507;
   --color-star: #f7c948;
   --color-heart: #cba6f7;
+  --color-brand: #f04b59;
 }

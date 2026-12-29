@@ -24,6 +24,7 @@
   --color-danger-text: var(--color-danger-text);
   --color-star: var(--color-star);
   --color-heart: var(--color-heart);
+  --color-brand: var(--color-brand);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
