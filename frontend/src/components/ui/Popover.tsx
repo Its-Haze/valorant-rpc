@@ -28,6 +28,11 @@ export function Popover({ open, onOpenChange, trigger, label, children }: Popove
             e.preventDefault();
             current.focus({ preventScroll: true });
           }}
+          // Closing hands focus back to the trigger. When another popover was
+          // opened instead, that would pull focus out of it and close it.
+          onCloseAutoFocus={(e) => {
+            if (document.activeElement !== document.body) e.preventDefault();
+          }}
           className="popover-enter border-border bg-surface text-text z-50 max-h-[var(--radix-popover-content-available-height)] max-w-[var(--radix-popover-content-available-width)] overflow-y-auto rounded-lg border p-3 shadow-xl outline-none"
         >
           {children}
