@@ -1,10 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { pillLabel, splitText } from "../lib/textPills";
 
-// Set like the words around it, so the field reads as the finished line and a
-// selection runs straight through.
-const PILL_CLASS = "text-accent underline decoration-accent-border underline-offset-4";
-
 export interface PillFieldHandle {
   /** Adds a pill where the cursor is. */
   insert: (name: string) => void;
@@ -64,6 +60,18 @@ export function PillField({ initial, onChange, onCommit, values, handle, label, 
     return () => document.removeEventListener("mouseup", snap);
   }, []);
 
+  // A pill has a fill of its own, so it has to be told when it is selected.
+  useEffect(() => {
+    const mark = () => {
+      const selection = window.getSelection();
+      for (const pill of field.current!.querySelectorAll<HTMLElement>("[data-pill]")) {
+        pill.toggleAttribute("data-selected", !!selection && !selection.isCollapsed && selection.containsNode(pill, true));
+      }
+    };
+    document.addEventListener("selectionchange", mark);
+    return () => document.removeEventListener("selectionchange", mark);
+  }, []);
+
   function changed() {
     const el = field.current!;
     pillTypedTokens(el, values);
@@ -87,7 +95,15 @@ export function PillField({ initial, onChange, onCommit, values, handle, label, 
       const after = document.createRange();
       after.selectNodeContents(el);
       after.setStart(at.endContainer, at.endOffset);
-      insertPill(name, values, /\S$/.test(readText(before.cloneContents())), /^\w/.test(readText(after.cloneContents())));
+      const lead = readText(before.cloneContents());
+      // Two values in a row need more than a space to be told apart.
+      const gap = /\}\s*$/.test(lead) ? " · " : " ";
+      insertPill(
+        name,
+        values,
+        lead.trim() === "" ? "" : /\s$/.test(lead) ? gap.trimStart() : gap,
+        /^\w/.test(readText(after.cloneContents())) ? " " : "",
+      );
     },
   };
 
@@ -140,7 +156,7 @@ function pillElement(name: string, values: Values): HTMLElement {
   const pill = document.createElement("span");
   pill.contentEditable = "false";
   pill.dataset.pill = name;
-  pill.className = PILL_CLASS;
+  pill.className = "live-value"; // styles.css
   fill(pill, values);
   return pill;
 }
@@ -214,18 +230,18 @@ function placeCaretAtEnd(el: HTMLElement) {
 }
 
 // Goes through the browser's own editing command, so Ctrl+Z still works.
-function insertPill(name: string, values: Values, spaceBefore = false, spaceAfter = false) {
+function insertPill(name: string, values: Values, before = "", after = "") {
   const pill = pillElement(name, values);
   pill.dataset.added = "";
-  document.execCommand("insertHTML", false, (spaceBefore ? " " : "") + pill.outerHTML + (spaceAfter ? " " : ""));
+  document.execCommand("insertHTML", false, before + pill.outerHTML + after);
   // The browser leaves the cursor in front of what it can't edit.
   const added = document.querySelector<HTMLElement>("[data-added]");
   if (!added) return;
   delete added.dataset.added;
-  const after = document.createRange();
-  after.setStartAfter(added);
+  const caret = document.createRange();
+  caret.setStartAfter(added);
   window.getSelection()!.removeAllRanges();
-  window.getSelection()!.addRange(after);
+  window.getSelection()!.addRange(caret);
 }
 
 // Turns a {token} typed by hand into its pill.

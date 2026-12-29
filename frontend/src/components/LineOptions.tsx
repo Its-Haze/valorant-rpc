@@ -41,9 +41,9 @@ export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps)
   return (
     <PartMenu
       label={PART_LABELS[line]}
-      width="w-[27rem]"
+      width="w-[30rem]"
       aside={
-        <div role="radiogroup" aria-label={PART_LABELS[line]} className="bg-bg flex rounded-sm p-0.5">
+        <div role="radiogroup" aria-label={PART_LABELS[line]} className="border-border bg-surface-raised flex gap-1 rounded-md border p-0.5">
           <Choice label={follows.label} active={!own} onPick={() => choose(false)} />
           <Choice label="Your own text" active={own} onPick={() => choose(true)} />
         </div>
@@ -55,7 +55,7 @@ export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps)
           ctx={ctx}
           draft={draft}
           fallback={scope === "everywhere" ? "the automatic text" : ""}
-          placeholder={`Blank is ${follows.label.toLowerCase()}`}
+          placeholder="Type something, or click a value to add it"
           onChange={setDraft}
           onCommit={(text) => following.current || onPick(text)}
         />
@@ -74,8 +74,8 @@ function Choice({ label, active, onPick }: { label: string; active: boolean; onP
       aria-checked={active}
       onClick={onPick}
       className={
-        "rounded-[4px] px-2.5 py-1 text-xs font-medium " +
-        (active ? "bg-surface-raised text-text shadow-sm" : "text-muted hover:text-text")
+        "rounded-sm px-2.5 py-1 text-sm font-medium transition-colors " +
+        (active ? "bg-surface text-accent" : "text-muted hover:text-text")
       }
     >
       {label}
@@ -102,7 +102,7 @@ function OwnText({ cfg, ctx, draft, fallback, placeholder, onChange, onCommit }:
   const missing = fallback ? situationalPills(draft) : [];
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <PillField
         initial={draft}
         onChange={onChange}
@@ -112,7 +112,7 @@ function OwnText({ cfg, ctx, draft, fallback, placeholder, onChange, onCommit }:
         label="Your own text"
         placeholder={placeholder}
       />
-      <div role="group" aria-label="Add to your text" className="grid grid-cols-3 gap-x-2">
+      <div role="group" aria-label="Add to your text" className="grid grid-cols-3 gap-1">
         {offered.map((part) => (
           <button
             key={part.name}
@@ -121,10 +121,10 @@ function OwnText({ cfg, ctx, draft, fallback, placeholder, onChange, onCommit }:
             // Keeps the cursor where it is in the field.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => field.current?.insert(part.name)}
-            className="hover:bg-surface-raised flex min-w-0 items-baseline rounded-sm px-2 py-1 text-left text-xs"
+            className="press bg-surface-raised hover:bg-border flex min-w-0 items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm"
           >
-            <span className="text-muted w-12 shrink-0">{pillLabel(part.name)}</span>
-            <span className="text-text min-w-0 truncate font-medium">{part.example}</span>
+            <span className="text-muted">{pillLabel(part.name)}</span>
+            <span className="text-text min-w-0 truncate">{part.example}</span>
           </button>
         ))}
       </div>

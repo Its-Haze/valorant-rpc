@@ -310,3 +310,23 @@ a:focus-visible .rise-fill {
     transform: none;
   }
 }
+
+/* A live value inside the text field, such as the map. */
+.live-value {
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+  box-decoration-break: clone;
+}
+
+.live-value[data-selected] {
+  padding-block: 4px;
+  border-radius: 0;
+  background: Highlight;
+  color: HighlightText;
+}
+
+.live-value[data-selected]::selection,
+.live-value[data-selected] *::selection {
+  background: transparent;
+}

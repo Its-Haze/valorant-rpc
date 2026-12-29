@@ -16,7 +16,7 @@ export interface PartMenuProps {
 // the default.
 export function PartMenu({ label, width, onReset, isDefault, aside, children }: PartMenuProps) {
   return (
-    <section aria-label={label} className={`flex max-w-full flex-col gap-2 ${width}`}>
+    <section aria-label={label} className={`flex max-w-full flex-col gap-3 ${width}`}>
       <div className="flex items-center gap-2">
         <h3 className="text-sm font-semibold">{label}</h3>
         {onReset && (
