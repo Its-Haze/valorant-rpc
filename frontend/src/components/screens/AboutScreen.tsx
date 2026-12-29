@@ -2,7 +2,6 @@ import { Gamepad2, Globe, Info, Lightbulb, ShieldCheck, UserRound } from "lucide
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { GetVersion } from "../../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
-import { useCheckForUpdates } from "../../hooks/useCheckForUpdates";
 import {
   AUTHOR_WEBSITE_URL,
   DISCORD_COMMUNITY_URL,
@@ -10,13 +9,11 @@ import {
   openExternal,
 } from "../../lib/links";
 import { DiscordIcon, GitHubIcon } from "../icons";
-import { Button, SettingsCard } from "../ui";
-import UpdateBanner from "../UpdateBanner";
+import { SettingsCard } from "../ui";
 
 // The About section: what the app is, who wrote it, and the running version.
 export function AboutScreen() {
   const [version, setVersion] = useState("");
-  const { checking, result: checkResult, check: handleCheck } = useCheckForUpdates();
 
   useEffect(() => {
     GetVersion().then(setVersion).catch(() => {});
@@ -30,17 +27,7 @@ export function AboutScreen() {
         icon={Info}
         title="Valorant RPC"
         description={version ? `You're running v${version}.` : "Loading version…"}
-        action={
-          <>
-            {checkResult && <span className="text-muted text-sm">{checkResult}</span>}
-            <Button variant="secondary" onClick={handleCheck} disabled={checking}>
-              {checking ? "Checking…" : "Check for updates"}
-            </Button>
-          </>
-        }
       />
-
-      <UpdateBanner />
 
       <div className="grid gap-8 lg:grid-cols-2">
         <SettingsCard

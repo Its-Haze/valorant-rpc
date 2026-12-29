@@ -75,7 +75,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Did I leave it paused?",
         answer:
-          "Pause is on the Behavior page and it clears your status until you switch it back off. Worth a glance before assuming something's broken.",
+          "Pause is at the bottom of the Status page and it clears your status until you switch it back off. Worth a glance before assuming something's broken.",
       },
     ],
   },
@@ -92,7 +92,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "I closed the window and it's still running",
         answer:
-          "On purpose. It hides to the tray so your presence keeps updating. Click the tray icon to bring the window back, right-click it for pause and quit, or make the X really mean quit under Behavior.",
+          "On purpose. It hides to the tray so your presence keeps updating. Click the tray icon to bring the window back, right-click it for pause and quit, or make the X really mean quit under App settings.",
       },
       {
         question: "Where are the logs?",
@@ -102,12 +102,12 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Can I change the images Discord shows?",
         answer:
-          "Yes, click either image on the Display page. Use your player card, the Valorant logo, or paste a link to your own image or GIF. It has to be a link because Discord doesn't take files from your PC. Want a different one during a match? Turn on Change it for each situation.",
+          "Yes, click either image on the Status page. Use your player card, the Valorant logo, or paste a link to your own image or GIF. It has to be a link because Discord doesn't take files from your PC. Want a different one during a match? Turn on Change it for each situation.",
       },
       {
         question: "Can I change the app name Discord shows?",
         answer:
-          "Advanced page, Application ID. Point it at your own Discord application and the bold name and icon come from that instead. The lines under it still come from Display.",
+          "Status page, Discord application. Pick My own Discord app and paste its ID, and the bold name and icon come from that instead. The lines under it still come from Your status on the same page.",
         links: [{ label: "Discord developer portal", href: DISCORD_DEVELOPER_PORTAL_URL }],
       },
     ],

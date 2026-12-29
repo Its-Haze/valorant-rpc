@@ -111,7 +111,7 @@ func main() {
 	wailsApp.RegisterService(application.NewService(svc))
 
 	// Registered so an update-ready toast can be pushed from OnUpdateChange
-	// below; clicking it brings the window forward to the About screen.
+	// below; clicking it brings the window forward to the Updates screen.
 	notifier := notifications.New()
 	wailsApp.RegisterService(application.NewService(notifier))
 	notifier.OnNotificationResponse(func(result notifications.NotificationResult) {
@@ -123,7 +123,7 @@ func main() {
 				mainWindow.Show()
 				mainWindow.Focus()
 			}
-			wailsApp.Event.Emit(navigateAboutEvent)
+			wailsApp.Event.Emit(navigateUpdatesEvent)
 		})
 	})
 

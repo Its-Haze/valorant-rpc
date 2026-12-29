@@ -7,13 +7,13 @@ describe("routeReducer", () => {
   });
 
   it("navigates to the requested section", () => {
-    const next = routeReducer(initialRoute, { type: "navigate", section: "advanced" });
-    expect(next.section).toBe("advanced");
+    const next = routeReducer(initialRoute, { type: "navigate", section: "updates" });
+    expect(next.section).toBe("updates");
   });
 
   it("returns the same state object when navigating to the current section", () => {
-    const state = { section: "display" as const };
-    const next = routeReducer(state, { type: "navigate", section: "display" });
+    const state = { section: "status" as const };
+    const next = routeReducer(state, { type: "navigate", section: "status" });
     expect(next).toBe(state);
   });
 

@@ -1,4 +1,4 @@
-import { Eye, Globe, Heart, House, Info, LifeBuoy, MessageCircleQuestion, SlidersHorizontal, Wrench, type LucideIcon } from "lucide-react";
+import { CircleArrowUp, Eye, Globe, Heart, House, Info, LifeBuoy, MessageCircleQuestion, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { useStatus } from "../../hooks/useStatus";
 import { useUpdateStatus } from "../../hooks/useUpdateStatus";
@@ -11,9 +11,9 @@ import { ThemePicker } from "../ui";
 
 const NAV: Record<Section, { label: string; icon: LucideIcon }> = {
   home: { label: "Home", icon: House },
-  display: { label: "Display", icon: Eye },
-  behavior: { label: "Behavior", icon: SlidersHorizontal },
-  advanced: { label: "Advanced", icon: Wrench },
+  status: { label: "Status", icon: Eye },
+  "app-settings": { label: "App settings", icon: SlidersHorizontal },
+  updates: { label: "Updates", icon: CircleArrowUp },
   faq: { label: "FAQ", icon: MessageCircleQuestion },
   help: { label: "Help", icon: LifeBuoy },
   about: { label: "About", icon: Info },
@@ -38,7 +38,7 @@ export interface SidebarProps {
   themeDisabled?: boolean;
 }
 
-// Left nav across every section, plus a theme shortcut. Behavior has the
+// Left nav across every section, plus a theme shortcut. App settings has the
 // labeled picker; this compact one is here for reaching it from anywhere.
 export function Sidebar({ active, onNavigate, theme, onThemeChange, themeDisabled }: SidebarProps) {
   const connection = summarizeConnection(useStatus());
@@ -50,7 +50,7 @@ export function Sidebar({ active, onNavigate, theme, onThemeChange, themeDisable
         {SECTIONS.map((section) => {
           const isActive = section === active;
           const { label, icon: Icon } = NAV[section];
-          const showUpdateDot = section === "about" && updateAvailable;
+          const showUpdateDot = section === "updates" && updateAvailable;
           return (
             <Fragment key={section}>
               {section === DIVIDER_BEFORE && <hr className="border-border my-2" />}

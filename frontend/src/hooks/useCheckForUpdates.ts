@@ -7,8 +7,7 @@ export interface UseCheckForUpdatesResult {
   check: () => Promise<void>;
 }
 
-// The manual "Check for updates" action, shared by the About and Behavior
-// screens so the checking/result state and its wording live in one place.
+// The manual "Check for updates" action on the Updates screen, kept here so the checking/result state and its wording live in one place.
 export function useCheckForUpdates(): UseCheckForUpdatesResult {
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<string | null>(null);

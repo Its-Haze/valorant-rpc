@@ -39,6 +39,6 @@ export function howItWorksCopy({ launchAtStartup, notifyUpdates }: HowItWorksInp
     ],
     updates: notifyUpdates
       ? "Update notifications are on. You'll get a toast when a new version is ready."
-      : "Update notifications are off. Check the Discord server for new releases, or turn them back on under Behavior.",
+      : "Update notifications are off. Check the Discord server for new releases, or turn them back on under Updates.",
   };
 }
