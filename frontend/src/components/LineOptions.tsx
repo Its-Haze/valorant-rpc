@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GetTextParts } from "../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
 import type { TextPart } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
@@ -11,6 +11,7 @@ import { OFFERED_PILLS, pillLabel, situationalPills } from "../lib/textPills";
 import { PART_LABELS } from "./EditableCard";
 import { PartMenu } from "./PartMenu";
 import { PillField, type PillFieldHandle } from "./PillField";
+import { Button } from "./ui";
 
 export interface LineOptionsProps {
   cfg: Config;
@@ -18,12 +19,14 @@ export interface LineOptionsProps {
   scope: Scope;
   line: Line;
   onPick: (text: string) => void;
+  /** Called when the user says they are done writing. */
+  onDone: () => void;
 }
 
 // One of the card's lines: it follows the game, says one of a few ready-made
 // lines, or is the user's own text. A pen opens any of those to change it, and
 // the card above shows the result while they type.
-export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps) {
+export function LineOptions({ cfg, ctx, scope, line, onPick, onDone }: LineOptionsProps) {
   // Kept here too, since saving takes a moment.
   const [value, setValue] = useState(() => lineText(cfg, scope, line));
   const parts = useTextParts(ctx, cfg);
@@ -36,6 +39,10 @@ export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps)
   const shownOwn = isOwn ? value : own;
   const texts = ["", ...ideas, ...(shownOwn ? [shownOwn] : [])];
   const previews = useDisplayPreviews(ctx, texts.map((text) => ({ ...cfg, ...withLine(cfg, scope, line, text) })));
+  const follows =
+    scope === "everywhere"
+      ? { badge: "Automatic", hint: "Changes by itself as you play" }
+      : { badge: "Same as everywhere" };
   const fallback = scope === "everywhere" ? "the automatic text" : "";
 
   function pick(text: string) {
@@ -60,7 +67,7 @@ export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps)
 
   if (editing) {
     return (
-      <PartMenu label={PART_LABELS[line]} width="w-[30rem]" onBack={back}>
+      <PartMenu label={PART_LABELS[line]} width="w-[30rem]" onBack={back} action={<Button variant="primary" className="py-1" onClick={onDone}>Done</Button>}>
         <OwnText parts={parts} draft={draft} fallback={fallback} onChange={setDraft} onCommit={onPick} />
       </PartMenu>
     );
@@ -74,23 +81,28 @@ export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps)
             <Row
               key={text}
               text={previews[i]?.[line] ?? ""}
-              note={text === "" ? (scope === "everywhere" ? "Automatic" : "Same as everywhere") : undefined}
+              {...(text === "" ? follows : text === shownOwn ? { badge: "Yours" } : {})}
               active={text === value}
               onPick={() => pick(text)}
               onEdit={text === "" ? undefined : () => edit(text)}
             />
           ))}
           {!shownOwn && (
-            <button
-              type="button"
-              onClick={() => edit("")}
-              className="text-muted hover:bg-surface-raised hover:text-text flex items-center rounded-sm py-1 pr-1 pl-2 text-left text-sm font-medium"
-            >
-              <span className="flex-1">Write your own</span>
-              <span className="grid size-7 place-items-center">
-                <Pencil className="size-3.5" aria-hidden />
-              </span>
-            </button>
+            <div className="border-border mt-1.5 border-t pt-1.5">
+              <button
+                type="button"
+                onClick={() => edit("")}
+                className="hover:bg-surface-raised flex w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-left"
+              >
+                <span className="bg-accent-bg-strong text-accent grid size-7 shrink-0 place-items-center rounded-sm">
+                  <Plus className="size-4" aria-hidden />
+                </span>
+                <span>
+                  <span className="block text-sm font-medium">Write your own</span>
+                  <span className="text-muted block text-xs">Any text, plus live info like your map or rank</span>
+                </span>
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -101,14 +113,16 @@ export function LineOptions({ cfg, ctx, scope, line, onPick }: LineOptionsProps)
 
 interface RowProps {
   text: string;
-  note?: string;
+  /** What kind of line this is, when that needs saying. */
+  badge?: string;
+  hint?: string;
   active: boolean;
   onPick: () => void;
   /** Omit for a line that has no text of its own to change. */
   onEdit?: () => void;
 }
 
-function Row({ text, note, active, onPick, onEdit }: RowProps) {
+function Row({ text, badge, hint, active, onPick, onEdit }: RowProps) {
   return (
     <div className={"flex items-center rounded-sm pr-1 " + (active ? "bg-accent-bg-strong" : "hover:bg-surface-raised")}>
       <button
@@ -118,8 +132,13 @@ function Row({ text, note, active, onPick, onEdit }: RowProps) {
         onClick={onPick}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-sm py-2 pl-2 text-left text-sm font-medium"
       >
-        <span className="min-w-0 flex-1 truncate">{text || "\u00a0"}</span>
-        {note && <span className="text-muted pr-1.5 text-xs font-normal">{note}</span>}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{text || "\u00a0"}</span>
+          {hint && <span className="text-muted block text-xs font-normal">{hint}</span>}
+        </span>
+        {badge && (
+          <span className="border-accent-border text-accent mr-1 shrink-0 rounded-full border px-2 py-0.5 text-xs">{badge}</span>
+        )}
       </button>
       {onEdit && (
         <button
@@ -169,23 +188,28 @@ function OwnText({ parts, draft, fallback, onChange, onCommit }: OwnTextProps) {
         values={values}
         handle={field}
         label="Your own text"
-        placeholder="Type something, or click a value to add it"
+        placeholder="Type anything here"
       />
-      <div role="group" aria-label="Add to your text" className="grid grid-cols-3 gap-1">
-        {offered.map((part) => (
-          <button
-            key={part.name}
-            type="button"
-            title={`Add the ${pillLabel(part.name).toLowerCase()}`}
-            // Keeps the cursor where it is in the field.
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => field.current?.insert(part.name)}
-            className="press bg-surface-raised hover:bg-border flex min-w-0 items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm"
-          >
-            <span className="text-muted">{pillLabel(part.name)}</span>
-            <span className="text-text min-w-0 truncate">{part.example}</span>
-          </button>
-        ))}
+      <div className="flex flex-col gap-1.5">
+        <p id="live-info" className="text-muted text-xs">
+          Click one to add live info that updates as you play.
+        </p>
+        <div role="group" aria-labelledby="live-info" className="grid grid-cols-3 gap-1">
+          {offered.map((part) => (
+            <button
+              key={part.name}
+              type="button"
+              title={`Add the ${pillLabel(part.name).toLowerCase()}`}
+              // Keeps the cursor where it is in the field.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => field.current?.insert(part.name)}
+              className="press bg-surface-raised hover:bg-border flex min-w-0 items-baseline justify-between gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm"
+            >
+              <span className="text-muted">{pillLabel(part.name)}</span>
+              <span className="text-text min-w-0 truncate">{part.example}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <FallbackNote text={draft} fallback={fallback} />
     </div>
