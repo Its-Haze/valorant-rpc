@@ -3,6 +3,7 @@ import type { Scope } from "./presenceContexts";
 
 // The image sources, pinned on the Go side by internal/config/images.go.
 export const AUTO_IMAGE = "auto";
+export const SAME_IMAGE = "same";
 export const LOGO_IMAGE = "valorant_logo";
 export const CUSTOM_IMAGE = "custom";
 export const HIDDEN_IMAGE = "hidden";
@@ -25,7 +26,7 @@ const CARD: ImageOption = { source: "player_card", label: "Your player card" };
 const LOGO: ImageOption = { source: LOGO_IMAGE, label: "Valorant logo" };
 const OWN: ImageOption = { source: CUSTOM_IMAGE, label: "Your own" };
 
-const SAME: ImageOption = { source: "same", label: "Same as whole game" };
+const SAME: ImageOption = { source: SAME_IMAGE, label: "Same as whole game" };
 
 const EVERYWHERE: ImageSlot = {
   hint: "Automatic is your agent during a match, and your player card the rest of the time.",

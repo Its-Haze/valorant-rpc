@@ -1,12 +1,11 @@
 import { Plus } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import type { DisplayPreview } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
+import type { CardPart } from "../lib/automatic";
 import { hideBroken } from "../lib/brokenImage";
 import { artSrc } from "../lib/presenceArt";
 import { GameControllerIcon } from "./icons";
 import { Popover } from "./ui";
-
-export type CardPart = "large_image" | "small_image" | "details" | "state";
 
 export const PART_LABELS: Record<CardPart, string> = {
   large_image: "Large image",
@@ -18,13 +17,15 @@ export const PART_LABELS: Record<CardPart, string> = {
 export interface EditableCardProps {
   preview: DisplayPreview | undefined;
   appName: string;
+  /** Whether the app fills a part in by itself. */
+  isAuto: (part: CardPart) => boolean;
   /** What drops down from a part when it is clicked. */
   menu: (part: CardPart, close: () => void) => ReactNode;
 }
 
 // The Discord card with its images and lines clickable. A part that shows
 // nothing keeps a dashed spot, so it can be brought back.
-export function EditableCard({ preview, appName, menu }: EditableCardProps) {
+export function EditableCard({ preview, appName, isAuto, menu }: EditableCardProps) {
   const [open, setOpen] = useState<CardPart | null>(null);
   // Both lines open their menu below the text, so neither one covers the other.
   const text = useRef<HTMLDivElement>(null);
@@ -40,7 +41,7 @@ export function EditableCard({ preview, appName, menu }: EditableCardProps) {
           type="button"
           data-part={part}
           title={`Change the ${PART_LABELS[part].toLowerCase()}`}
-          aria-label={`Change the ${PART_LABELS[part].toLowerCase()}`}
+          aria-label={`Change the ${PART_LABELS[part].toLowerCase()}` + (isAuto(part) ? ", now automatic" : "")}
           className={
             `press text-left ${shape} ring-2 ` +
             (open === part ? "ring-accent" : "ring-border hover:ring-accent-border")
@@ -53,6 +54,19 @@ export function EditableCard({ preview, appName, menu }: EditableCardProps) {
       {menu(part, () => setOpen(null))}
     </Popover>
   );
+  // Says which parts the app fills in. Only here, not on Discord.
+  const mark = (part: CardPart, className: string) =>
+    isAuto(part) && (
+      <span
+        aria-hidden
+        className={
+          "bg-surface text-accent border-accent-border pointer-events-none rounded-full border px-1.5 text-[10px] leading-4 font-medium " +
+          className
+        }
+      >
+        Auto
+      </span>
+    );
   const line = (part: CardPart, text: string, className: string) =>
     spot(
       part,
@@ -84,6 +98,7 @@ export function EditableCard({ preview, appName, menu }: EditableCardProps) {
               className="size-full object-cover"
             />,
           )}
+          {mark("large_image", "absolute -top-2 -left-2")}
           <span className="absolute -right-2.5 -bottom-2.5">
             {spot(
               "small_image",
@@ -102,12 +117,19 @@ export function EditableCard({ preview, appName, menu }: EditableCardProps) {
                 </span>
               ),
             )}
+            {mark("small_image", "absolute -bottom-2.5 left-1/2 -translate-x-1/2")}
           </span>
         </div>
         <div ref={text} className="flex min-w-0 flex-col items-start gap-1.5">
           <div className="px-1.5 text-sm font-semibold">{appName}</div>
-          {line("details", preview.details, "text-sm")}
-          {line("state", preview.state, "text-muted text-sm")}
+          <div className="flex max-w-full items-center gap-2">
+            {line("details", preview.details, "text-sm")}
+            {mark("details", "shrink-0")}
+          </div>
+          <div className="flex max-w-full items-center gap-2">
+            {line("state", preview.state, "text-muted text-sm")}
+            {mark("state", "shrink-0")}
+          </div>
           <span className="text-muted flex items-center gap-1 px-1.5 text-xs">
             <GameControllerIcon className="size-3" />
             14:32 elapsed
