@@ -5,8 +5,8 @@ import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/int
 import type { PresenceContext } from "../lib/presenceContexts";
 
 // What Discord would show for ctx under each of cfgs, in the same order,
-// rendered by the code a real send uses.
-export function useDisplayPreviews(ctx: PresenceContext, cfgs: Config[]): DisplayPreview[] {
+// rendered by the code a real send uses. look picks the sample's agent and rank.
+export function useDisplayPreviews(ctx: PresenceContext, cfgs: Config[], look = 0): DisplayPreview[] {
   const [previews, setPreviews] = useState<DisplayPreview[]>([]);
   // The callers build fresh drafts each render; comparing their content keeps
   // the effect from running forever.
@@ -14,7 +14,7 @@ export function useDisplayPreviews(ctx: PresenceContext, cfgs: Config[]): Displa
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all((JSON.parse(key) as Config[]).map((cfg) => GetDisplayPreview(ctx, cfg)))
+    Promise.all((JSON.parse(key) as Config[]).map((cfg) => GetDisplayPreview(ctx, cfg, look)))
       .then((p) => {
         if (!cancelled) setPreviews(p);
       })
@@ -22,7 +22,7 @@ export function useDisplayPreviews(ctx: PresenceContext, cfgs: Config[]): Displa
     return () => {
       cancelled = true;
     };
-  }, [ctx, key]);
+  }, [ctx, key, look]);
 
   return previews;
 }

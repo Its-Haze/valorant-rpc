@@ -15,6 +15,7 @@ import (
 	"github.com/its-haze/valorant-rpc/internal/presence/template"
 	"github.com/its-haze/valorant-rpc/internal/state"
 	"github.com/its-haze/valorant-rpc/internal/version"
+	"github.com/its-haze/valorant-rpc/pkg/types"
 )
 
 // Pauser is the runtime pause control the daemon exposes. Kept as a local
@@ -318,10 +319,10 @@ type TextPart struct {
 // GetTextParts returns the tokens that show something in ctx under cfg. One
 // that is switched off, like the rank, is left out. With live set, what the
 // player is doing now takes the place of the sample wherever it has a value.
-func (a *App) GetTextParts(ctx string, cfg config.Config, live bool) []TextPart {
+func (a *App) GetTextParts(ctx string, cfg config.Config, live bool, look int) []TextPart {
 	tctx := template.Context(ctx)
 	cat, now := a.snapshot(), a.liveState()
-	sample := previewSample(tctx, &cfg, cat, now)
+	sample := previewSample(tctx, &cfg, cat, now, look)
 	var tokens map[string]string
 	if live && now != nil {
 		tokens = discord.Tokens(now, &cfg, cat)
@@ -388,6 +389,8 @@ type DisplayPreview struct {
 	SmallImage string `json:"small_image"`
 	// Start is when the elapsed timer began, in Unix seconds. Zero in a sample.
 	Start int64 `json:"start"`
+	// Look is the agent and rank a sample has, for asking for more like it.
+	Look int `json:"look"`
 }
 
 // GetLivePreview renders the player's own status as it is now with cfg, which
@@ -408,23 +411,64 @@ func (a *App) GetLivePreview(cfg config.Config) (DisplayPreview, error) {
 }
 
 // GetDisplayPreview renders ctx with the text, toggles and images in cfg,
-// which doesn't have to be saved yet.
-func (a *App) GetDisplayPreview(ctx string, cfg config.Config) (DisplayPreview, error) {
+// which doesn't have to be saved yet. look picks the sample's agent and rank.
+func (a *App) GetDisplayPreview(ctx string, cfg config.Config, look int) (DisplayPreview, error) {
 	tctx := template.Context(ctx)
 	if !template.IsContext(tctx) {
 		return DisplayPreview{}, fmt.Errorf("unknown presence context %q", ctx)
 	}
-	cat, now := a.snapshot(), a.liveState()
-	st := previewState(tctx, cat, now)
+	return renderSample(tctx, &cfg, a.snapshot(), a.liveState(), look), nil
+}
 
+// renderSample is a sample player's presence in ctx.
+func renderSample(ctx template.Context, cfg *config.Config, cat *content.Catalogue, now *state.State, look int) DisplayPreview {
 	// The images come from the code that builds real presences, so the preview
 	// can't disagree with Discord.
-	rpc := discord.MapStateToPresence(st, &cfg, cat)
+	rpc := discord.MapStateToPresence(previewState(ctx, cat, now, look), cfg, cat)
+	sample := previewSample(ctx, cfg, cat, now, look)
+	// The sample player is at the keyboard.
+	delete(sample, "idle")
 	return DisplayPreview{
-		TemplatePreview: textPreview(cfg.RenderText(tctx, previewSample(tctx, &cfg, cat, now))),
+		TemplatePreview: textPreview(cfg.RenderText(ctx, sample)),
 		LargeImage:      rpc.LargeImage,
 		SmallImage:      rpc.SmallImage,
-	}, nil
+		Look:            look,
+	}
+}
+
+// exampleStates are what the whole-game example goes through between matches.
+var exampleStates = []template.Context{
+	template.ContextInClient, template.ContextInLobby, template.ContextInQueue, template.ContextAgentSelect,
+}
+
+// GetExamples returns the statuses an example goes through while there is no
+// real one: every agent once, with changing ranks. They all sit in ctx, or in
+// every part of the game when ctx is empty.
+func (a *App) GetExamples(ctx string, cfg config.Config) ([]DisplayPreview, error) {
+	tctx := template.Context(ctx)
+	if ctx != "" && !template.IsContext(tctx) {
+		return nil, fmt.Errorf("unknown presence context %q", ctx)
+	}
+	cat := a.snapshot()
+	looks := max(len(cat.Agents(types.DefaultLocale)), len(exampleStates))
+	var out []DisplayPreview
+	for look := range looks {
+		if ctx != "" {
+			out = append(out, renderSample(tctx, &cfg, cat, nil, look))
+			continue
+		}
+		match := renderSample(template.ContextInMatch, &cfg, cat, nil, look)
+		between := renderSample(exampleStates[look%len(exampleStates)], &cfg, cat, nil, look)
+		// The user's own text stays put, also where some of it has no value.
+		if cfg.Everywhere.Details != "" {
+			between.Details = match.Details
+		}
+		if cfg.Everywhere.State != "" {
+			between.State = match.State
+		}
+		out = append(out, between, match)
+	}
+	return out, nil
 }
 
 // textPreview turns the engine's result into a preview, with a warning for

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
 import { useCardPreview } from "../hooks/useCardPreview";
+import { useCardStep } from "../hooks/useCardStep";
 import { useDiscordAppName } from "../hooks/useDiscordAppName";
 import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
 import { usePreloadedImages } from "../hooks/usePreloadedImages";
@@ -8,7 +10,7 @@ import { withLine } from "../lib/displayPatch";
 import type { PresenceContext, Scope } from "../lib/presenceContexts";
 import { artSrc } from "../lib/presenceArt";
 import { imageSlot, tileConfig } from "../lib/presenceImages";
-import { EditableCard } from "./EditableCard";
+import { EditableCard, type CardPart } from "./EditableCard";
 import { ImageOptions } from "./ImageOptions";
 import { LineOptions } from "./LineOptions";
 
@@ -27,18 +29,26 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
   // Everywhere is drawn without the changes made for single situations.
   const shown = scope === "everywhere" ? { ...cfg, per_situation: false } : cfg;
   const card = useCardPreview(ctx, scope, cfg, shown);
+  const [open, setOpen] = useState<CardPart | null>(null);
+  const { box, step } = useCardStep(card, open !== null);
+  // The menus show the same agent and rank as the card.
+  const look = card?.previews[step % card.previews.length].look ?? 0;
   const appName = useDiscordAppName(cfg.discord_app_id) ?? "Valorant";
 
   // Drawn before a menu opens, so its pictures are there from the start.
-  const large = useTiles(shown, "large_image", scope, ctx);
+  const large = useTiles(shown, "large_image", scope, ctx, look);
   // A match is ranked in the sample, so that is where the rank tile shows an
   // emblem and not the logo it becomes outside of ranked.
-  const small = useTiles(shown, "small_image", scope, "in-match");
+  const small = useTiles(shown, "small_image", scope, "in-match", look);
   usePreloadedImages([...large, ...small]);
 
   return (
     <EditableCard
       card={card}
+      step={step}
+      box={box}
+      open={open}
+      onOpenChange={setOpen}
       appName={appName}
       menu={(part, close) => {
         if (part === "large_image" || part === "small_image") {
@@ -61,6 +71,7 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
             scope={scope}
             line={part}
             live={card?.source === "live"}
+            look={look}
             onPick={(text) => void applyPatch((c) => withLine(c, scope, part, text))}
             onDone={close}
           />
@@ -71,10 +82,11 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
 }
 
 // The image each choice for part comes to.
-function useTiles(cfg: Config, part: "large_image" | "small_image", scope: Scope, ctx: PresenceContext): string[] {
+function useTiles(cfg: Config, part: "large_image" | "small_image", scope: Scope, ctx: PresenceContext, look: number): string[] {
   const slot = imageSlot(part, scope);
   return useDisplayPreviews(
     ctx,
     slot.options.map((option) => tileConfig(cfg, slot, option.source)),
+    look,
   ).map((preview) => artSrc(preview[part]));
 }

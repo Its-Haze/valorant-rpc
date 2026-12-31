@@ -234,7 +234,7 @@ func displayConfig(showRank, showStats bool, matchImage string) config.Config {
 func TestApp_GetDisplayPreview_ShowsScoreWhenStatsEnabled(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	got, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent))
+	got, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent), 0)
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -246,7 +246,7 @@ func TestApp_GetDisplayPreview_ShowsScoreWhenStatsEnabled(t *testing.T) {
 func TestApp_GetDisplayPreview_HidesScoreWhenStatsDisabled(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	got, err := a.GetDisplayPreview("in-match", displayConfig(true, false, config.ImageAgent))
+	got, err := a.GetDisplayPreview("in-match", displayConfig(true, false, config.ImageAgent), 0)
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -258,7 +258,7 @@ func TestApp_GetDisplayPreview_HidesScoreWhenStatsDisabled(t *testing.T) {
 func TestApp_GetDisplayPreview_HidesRankWhenDisabled(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	got, err := a.GetDisplayPreview("in-client", displayConfig(false, true, config.ImageAgent))
+	got, err := a.GetDisplayPreview("in-client", displayConfig(false, true, config.ImageAgent), 0)
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -269,7 +269,7 @@ func TestApp_GetDisplayPreview_HidesRankWhenDisabled(t *testing.T) {
 
 func TestApp_GetDisplayPreview_RejectsUnknownContext(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
-	if _, err := a.GetDisplayPreview("bogus", displayConfig(true, true, config.ImageAgent)); err == nil {
+	if _, err := a.GetDisplayPreview("bogus", displayConfig(true, true, config.ImageAgent), 0); err == nil {
 		t.Fatal("accepted an unknown presence context")
 	}
 }
@@ -279,7 +279,7 @@ func TestApp_GetDisplayPreview_RejectsUnknownContext(t *testing.T) {
 func TestApp_GetDisplayPreview_FallsBackToTheAppIcon(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	got, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent))
+	got, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent), 0)
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -303,7 +303,7 @@ func TestApp_GetDisplayPreview_UsesTheRankEmblemWhereRankedSendsWould(t *testing
 		"in-client": false, "in-lobby": true, "in-queue": true, "custom-game": false,
 		"agent-select": true, "in-match": true,
 	} {
-		got, err := a.GetDisplayPreview(ctx, displayConfig(true, true, config.ImageAgent))
+		got, err := a.GetDisplayPreview(ctx, displayConfig(true, true, config.ImageAgent), 0)
 		if err != nil {
 			t.Fatalf("GetDisplayPreview(%s): %v", ctx, err)
 		}
@@ -321,7 +321,7 @@ func TestApp_GetDisplayPreview_UsesTheRankEmblemWhereRankedSendsWould(t *testing
 func TestApp_GetDisplayPreview_DropsTheEmblemWithTheRank(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{}, WithCatalogue(fakeCatalogue{testCatalogue(t)}))
 
-	got, err := a.GetDisplayPreview("in-match", displayConfig(false, true, config.ImageAgent))
+	got, err := a.GetDisplayPreview("in-match", displayConfig(false, true, config.ImageAgent), 0)
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -334,7 +334,7 @@ func TestApp_GetTextParts(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 	examples := func(ctx string, cfg config.Config) map[string]string {
 		out := map[string]string{}
-		for _, p := range a.GetTextParts(ctx, cfg, false) {
+		for _, p := range a.GetTextParts(ctx, cfg, false, 0) {
 			out[p.Name] = p.Example
 		}
 		return out
@@ -351,7 +351,7 @@ func TestApp_GetTextParts(t *testing.T) {
 	if got := examples("in-client", displayConfig(true, true, config.ImageAgent)); got["map"] != "" || got["rank"] != "" {
 		t.Errorf("in-client offers what it can't show: %v", got)
 	}
-	if got := a.GetTextParts("bogus", *config.DefaultConfig(), true); got != nil {
+	if got := a.GetTextParts("bogus", *config.DefaultConfig(), true, 0); got != nil {
 		t.Errorf("unknown context = %v, want nil", got)
 	}
 }
@@ -436,11 +436,11 @@ func TestApp_PauseDelegatesToPauser(t *testing.T) {
 func TestApp_GetDisplayPreview_ToggleOffDoesNotLeakIntoTheNextCall(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 
-	if _, err := a.GetDisplayPreview("in-match", displayConfig(false, false, config.ImageAgent)); err != nil {
+	if _, err := a.GetDisplayPreview("in-match", displayConfig(false, false, config.ImageAgent), 0); err != nil {
 		t.Fatalf("GetDisplayPreview with the toggles off: %v", err)
 	}
 
-	got, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent))
+	got, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent), 0)
 	if err != nil {
 		t.Fatalf("GetDisplayPreview with the toggles on: %v", err)
 	}
@@ -467,11 +467,11 @@ func TestPreviewArtIsPinned(t *testing.T) {
 func TestGetDisplayPreview_FollowsTheGivenSettings(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{}, WithCatalogue(fakeCatalogue{testCatalogue(t)}))
 
-	agent, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent))
+	agent, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImageAgent), 0)
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
-	card, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImagePlayerCard))
+	card, err := a.GetDisplayPreview("in-match", displayConfig(true, true, config.ImagePlayerCard), 0)
 	if err != nil {
 		t.Fatalf("GetDisplayPreview: %v", err)
 	}
@@ -514,7 +514,7 @@ func TestApp_LivePreview(t *testing.T) {
 	}
 
 	parts := map[string]TextPart{}
-	for _, p := range a.GetTextParts("in-match", cfg, true) {
+	for _, p := range a.GetTextParts("in-match", cfg, true, 0) {
 		parts[p.Name] = p
 	}
 	if p := parts["mode"]; p.Example != "Unrated" || p.Missing {
@@ -527,5 +527,46 @@ func TestApp_LivePreview(t *testing.T) {
 	pauser.paused = true
 	if _, err := a.GetLivePreview(cfg); err == nil || a.GetStatus().Live {
 		t.Fatal("still live while paused")
+	}
+}
+
+// Each example has to hold together as one status.
+func TestApp_GetExamples(t *testing.T) {
+	cat := fakeCatalogue{testCatalogue(t)}
+	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{}, WithCatalogue(cat))
+	agents := cat.Snapshot().Agents(types.DefaultLocale)
+	cfg := *config.DefaultConfig()
+	cfg.Everywhere.State = "{agent}, {rank}"
+
+	got, err := a.GetExamples("", cfg)
+	if err != nil || len(got) != 2*len(agents) {
+		t.Fatalf("got %d examples, %v, want two for each of %d agents", len(got), err, len(agents))
+	}
+	seen := map[string]bool{}
+	for i, p := range got {
+		name, rank, _ := strings.Cut(p.State, ", ")
+		for _, tier := range cat.Snapshot().Tiers(types.DefaultLocale) {
+			if tier.Name == rank && p.SmallImage != tier.LargeIcon && i%8 != 0 {
+				t.Errorf("example %d says %s over another badge", i, rank)
+			}
+		}
+		if i%2 == 0 {
+			continue
+		}
+		for _, agent := range agents {
+			if agent.Name == name && p.LargeImage == agent.Icon {
+				seen[name] = true
+			}
+		}
+	}
+	if len(seen) != len(agents) {
+		t.Errorf("agents shown with their own name = %v, want all %d", seen, len(agents))
+	}
+
+	if got, _ = a.GetExamples("in-queue", cfg); len(got) == 0 || got[0].Details != "Competitive" {
+		t.Errorf("examples of one situation = %+v", got)
+	}
+	if _, err := a.GetExamples("bogus", cfg); err == nil {
+		t.Error("accepted an unknown presence context")
 	}
 }

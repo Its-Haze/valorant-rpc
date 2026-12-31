@@ -79,8 +79,14 @@ func (s *guiService) RenderTemplatePreview(ctx string, tmpl config.TemplatePair,
 
 // GetDisplayPreview renders ctx under cfg, saved or not. The art it returns is
 // picked the same way a real send picks it.
-func (s *guiService) GetDisplayPreview(ctx string, cfg config.Config) (app.DisplayPreview, error) {
-	return s.app.GetDisplayPreview(ctx, cfg)
+func (s *guiService) GetDisplayPreview(ctx string, cfg config.Config, look int) (app.DisplayPreview, error) {
+	return s.app.GetDisplayPreview(ctx, cfg, look)
+}
+
+// GetExamples returns the statuses an example goes through under cfg, in ctx or
+// in every part of the game when ctx is empty.
+func (s *guiService) GetExamples(ctx string, cfg config.Config) ([]app.DisplayPreview, error) {
+	return s.app.GetExamples(ctx, cfg)
 }
 
 // GetLivePreview renders the status that is on Discord now under cfg, saved or
@@ -159,8 +165,8 @@ func (s *guiService) GetConfigBounds() app.ConfigBounds {
 
 // GetTextParts returns the {token} names a line can use in ctx, each with an
 // example of what it shows.
-func (s *guiService) GetTextParts(ctx string, cfg config.Config, live bool) []app.TextPart {
-	return s.app.GetTextParts(ctx, cfg, live)
+func (s *guiService) GetTextParts(ctx string, cfg config.Config, live bool, look int) []app.TextPart {
+	return s.app.GetTextParts(ctx, cfg, live, look)
 }
 
 // GetRecentLogs returns the buffered log lines, oldest first.

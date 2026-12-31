@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   GetDisplayPreview,
+  GetExamples,
   GetLivePreview,
 } from "../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
 import type { DisplayPreview } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
@@ -10,7 +11,8 @@ import type { PresenceContext, Scope } from "../lib/presenceContexts";
 import { useStatus } from "./useStatus";
 
 export interface CardPreview {
-  preview: DisplayPreview;
+  /** What the card shows. An example can have several to go through. */
+  previews: DisplayPreview[];
   source: CardSource;
 }
 
@@ -28,16 +30,21 @@ export function useCardPreview(ctx: PresenceContext, scope: Scope, cfg: Config, 
     let cancelled = false;
     const [shown, cfg] = JSON.parse(key) as [Config, Config];
 
+    const example = async (source: CardSource) => ({ previews: [await GetDisplayPreview(ctx, shown, 0)], source });
     async function render(): Promise<CardPreview> {
-      if (source !== "live") return { preview: await GetDisplayPreview(ctx, shown), source };
+      if (source === "closed") {
+        const all = await GetExamples(scope === "everywhere" ? "" : ctx, shown);
+        if (all?.length) return { previews: all, source };
+      }
+      if (source !== "live") return example(source);
       try {
         const [preview, real] = await Promise.all([GetLivePreview(shown), GetLivePreview(cfg)]);
-        if (samePreview(preview, real)) return { preview, source };
+        if (samePreview(preview, real)) return { previews: [preview], source };
         // A single situation has its own setup, and that is what friends see.
-        return { preview: await GetDisplayPreview(ctx, shown), source: "elsewhere" };
+        return example("elsewhere");
       } catch {
         // The status went away in the meantime.
-        return { preview: await GetDisplayPreview(ctx, shown), source: "offline" };
+        return example("offline");
       }
     }
 
@@ -49,7 +56,7 @@ export function useCardPreview(ctx: PresenceContext, scope: Scope, cfg: Config, 
     return () => {
       cancelled = true;
     };
-  }, [ctx, source, seq, key]);
+  }, [ctx, scope, source, seq, key]);
 
   return card;
 }

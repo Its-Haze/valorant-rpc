@@ -20,6 +20,8 @@ export interface LineOptionsProps {
   line: Line;
   /** The card shows the user's own status now, not an example. */
   live: boolean;
+  /** The agent and rank of the example. */
+  look: number;
   onPick: (text: string) => void;
   /** Called when the user says they are done writing. */
   onDone: () => void;
@@ -27,7 +29,7 @@ export interface LineOptionsProps {
 
 // One of the card's lines: the app fills it in, or it is the user's own text.
 // The card above shows the result while they type.
-export function LineOptions({ cfg, ctx, scope, line, live, onPick, onDone }: LineOptionsProps) {
+export function LineOptions({ cfg, ctx, scope, line, live, look, onPick, onDone }: LineOptionsProps) {
   // Kept here too, since saving takes a moment.
   const [value, setValue] = useState(() => lineText(cfg, scope, line));
   // Stays while the menu is open, so a look at the other option loses nothing.
@@ -35,9 +37,9 @@ export function LineOptions({ cfg, ctx, scope, line, live, onPick, onDone }: Lin
   const [editing, setEditing] = useState(false);
   // The field saves what is left as it closes, which would undo a reset.
   const wasReset = useRef(false);
-  const parts = useTextParts(ctx, cfg, live);
+  const parts = useTextParts(ctx, cfg, live, look);
   const withText = (text: string) => ({ ...cfg, ...withLine(cfg, scope, line, text) });
-  const [unset] = useDisplayPreviews(ctx, [withText("")]);
+  const [unset] = useDisplayPreviews(ctx, [withText("")], look);
   const values = useMemo(() => Object.fromEntries(parts.map((p) => [p.name, p.example])), [parts]);
   const missing = parts.filter((p) => p.missing).map((p) => p.name);
   const fallback = scope === "everywhere" ? "the automatic text" : "";
@@ -234,13 +236,13 @@ function listNames(names: string[]): string {
   return names.join(", ").replace(/, ([^,]*)$/, " or $1").toLowerCase();
 }
 
-function useTextParts(ctx: PresenceContext, cfg: Config, live: boolean): TextPart[] {
+function useTextParts(ctx: PresenceContext, cfg: Config, live: boolean, look: number): TextPart[] {
   const seq = useStatus()?.state_seq;
   const [parts, setParts] = useState<TextPart[]>([]);
   const { show_rank, show_stats } = cfg.display.default;
   useEffect(() => {
     let cancelled = false;
-    GetTextParts(ctx, cfg, live)
+    GetTextParts(ctx, cfg, live, look)
       .then((all) => {
         if (!cancelled) setParts(all ?? []);
       })
@@ -249,6 +251,6 @@ function useTextParts(ctx: PresenceContext, cfg: Config, live: boolean): TextPar
       cancelled = true;
     };
     // Of the settings, only these two change which parts there are.
-  }, [ctx, show_rank, show_stats, live, seq]);
+  }, [ctx, show_rank, show_stats, live, look, seq]);
   return parts;
 }
