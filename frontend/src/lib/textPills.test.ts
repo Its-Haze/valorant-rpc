@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import go from "../../../internal/presence/template/contexts.go?raw";
-import { OFFERED_PILLS, pillLabel, situationalPills, splitText } from "./textPills";
+import { fillText, OFFERED_PILLS, pillLabel, situationalPills, splitText } from "./textPills";
 
 describe("splitText", () => {
   it("finds the pills between the text", () => {
@@ -18,9 +18,15 @@ describe("splitText", () => {
   });
 });
 
+describe("fillText", () => {
+  it("puts the values in and leaves the rest alone", () => {
+    expect(fillText("on {map} {foo}", { map: "Ascent" })).toBe("on Ascent {foo}");
+  });
+});
+
 describe("situationalPills", () => {
   it("names each one once", () => {
-    expect(situationalPills("{map} {riot_id} {map} {agent}")).toEqual(["Map", "Agent"]);
+    expect(situationalPills("{map} {riot_id} {map} {agent}")).toEqual(["map", "agent"]);
   });
 });
 

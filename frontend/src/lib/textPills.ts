@@ -43,8 +43,15 @@ export function splitText(line: string): TextPiece[] {
     });
 }
 
-/** The pills in line that some situations don't have, by label. */
+/** line with each pill as what it stands for. */
+export function fillText(line: string, values: Record<string, string>): string {
+  return splitText(line)
+    .map((piece) => ("text" in piece ? piece.text : (values[piece.pill] ?? "")))
+    .join("");
+}
+
+/** The pills in line that some situations don't have, by name. */
 export function situationalPills(line: string): string[] {
   const names = splitText(line).flatMap((piece) => ("pill" in piece ? [piece.pill] : []));
-  return [...new Set(names)].filter((name) => NOT_EVERYWHERE.includes(name)).map(pillLabel);
+  return [...new Set(names)].filter((name) => NOT_EVERYWHERE.includes(name));
 }

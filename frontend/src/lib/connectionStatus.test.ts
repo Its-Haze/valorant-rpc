@@ -13,6 +13,8 @@ function snapshot(over: Partial<StatusSnapshot> = {}): StatusSnapshot {
     context: "in-client",
     presence: null,
     presence_cleared: false,
+    live: false,
+    state_seq: 0,
     ...over,
   };
 }

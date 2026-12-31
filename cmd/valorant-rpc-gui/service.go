@@ -83,6 +83,12 @@ func (s *guiService) GetDisplayPreview(ctx string, cfg config.Config) (app.Displ
 	return s.app.GetDisplayPreview(ctx, cfg)
 }
 
+// GetLivePreview renders the status that is on Discord now under cfg, saved or
+// not. It fails while there is none.
+func (s *guiService) GetLivePreview(cfg config.Config) (app.DisplayPreview, error) {
+	return s.app.GetLivePreview(cfg)
+}
+
 // CheckImageLink reports whether link is an image Discord can show.
 func (s *guiService) CheckImageLink(ctx context.Context, link string) app.ImageLinkCheck {
 	return s.app.CheckImageLink(ctx, link)
@@ -153,8 +159,8 @@ func (s *guiService) GetConfigBounds() app.ConfigBounds {
 
 // GetTextParts returns the {token} names a line can use in ctx, each with an
 // example of what it shows.
-func (s *guiService) GetTextParts(ctx string, cfg config.Config) []app.TextPart {
-	return s.app.GetTextParts(ctx, cfg)
+func (s *guiService) GetTextParts(ctx string, cfg config.Config, live bool) []app.TextPart {
+	return s.app.GetTextParts(ctx, cfg, live)
 }
 
 // GetRecentLogs returns the buffered log lines, oldest first.

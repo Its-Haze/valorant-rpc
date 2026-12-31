@@ -80,6 +80,12 @@ func MapStateToPresence(st *state.State, cfg *config.Config, cat *content.Catalo
 	return build(resolve(st, cfg, cat))
 }
 
+// Tokens is what each {token} stands for in st. One with no value is absent
+// or empty.
+func Tokens(st *state.State, cfg *config.Config, cat *content.Catalogue) map[string]string {
+	return resolve(st, cfg, cat).tokens
+}
+
 // ShouldClearPresence reports whether the show-in-client toggle is hiding
 // this state. It covers the lobby too: both are sitting in the client.
 func ShouldClearPresence(st *state.State, cfg *config.Config) bool {

@@ -310,20 +310,44 @@ func (a *App) SubscribeSettings() <-chan *config.Config {
 type TextPart struct {
 	Name    string `json:"name"`
 	Example string `json:"example"`
+	// Missing is true for a token with no value at this moment, like the map
+	// while in the lobby. Only set when asking for live values.
+	Missing bool `json:"missing"`
 }
 
 // GetTextParts returns the tokens that show something in ctx under cfg. One
-// that is switched off, like the rank, is left out.
-func (a *App) GetTextParts(ctx string, cfg config.Config) []TextPart {
+// that is switched off, like the rank, is left out. With live set, what the
+// player is doing now takes the place of the sample wherever it has a value.
+func (a *App) GetTextParts(ctx string, cfg config.Config, live bool) []TextPart {
 	tctx := template.Context(ctx)
-	sample := previewSample(tctx, &cfg, a.snapshot())
+	cat, now := a.snapshot(), a.liveState()
+	sample := previewSample(tctx, &cfg, cat, now)
+	var tokens map[string]string
+	if live && now != nil {
+		tokens = discord.Tokens(now, &cfg, cat)
+	}
 	var parts []TextPart
 	for _, name := range template.KnownTokens(tctx) {
-		if sample[name] != "" {
-			parts = append(parts, TextPart{Name: name, Example: sample[name]})
+		if sample[name] == "" {
+			continue
 		}
+		part := TextPart{Name: name, Example: sample[name]}
+		if value := tokens[name]; value != "" {
+			part.Example = value
+		} else {
+			part.Missing = tokens != nil
+		}
+		parts = append(parts, part)
 	}
 	return parts
+}
+
+// liveState is the state behind the status now on Discord, or nil.
+func (a *App) liveState() *state.State {
+	if a.status == nil {
+		return nil
+	}
+	return a.status.liveState()
 }
 
 // snapshot is the current catalogue. Nil is fine: every lookup misses and the
@@ -357,11 +381,30 @@ func (a *App) RenderTemplatePreview(ctx string, tmpl config.TemplatePair, sample
 }
 
 // DisplayPreview is one presence context as Discord would show it under a set
-// of settings, against sample data.
+// of settings, against sample data or the live state.
 type DisplayPreview struct {
 	TemplatePreview
 	LargeImage string `json:"large_image"`
 	SmallImage string `json:"small_image"`
+	// Start is when the elapsed timer began, in Unix seconds. Zero in a sample.
+	Start int64 `json:"start"`
+}
+
+// GetLivePreview renders the player's own status as it is now with cfg, which
+// doesn't have to be saved yet. It fails while no status is on Discord.
+func (a *App) GetLivePreview(cfg config.Config) (DisplayPreview, error) {
+	st := a.liveState()
+	if st == nil {
+		return DisplayPreview{}, fmt.Errorf("no live status")
+	}
+	cat := a.snapshot()
+	rpc := discord.MapStateToPresence(st, &cfg, cat)
+	return DisplayPreview{
+		TemplatePreview: textPreview(cfg.RenderText(template.Context(st.PhaseContext()), discord.Tokens(st, &cfg, cat))),
+		LargeImage:      rpc.LargeImage,
+		SmallImage:      rpc.SmallImage,
+		Start:           rpc.Start,
+	}, nil
 }
 
 // GetDisplayPreview renders ctx with the text, toggles and images in cfg,
@@ -371,14 +414,14 @@ func (a *App) GetDisplayPreview(ctx string, cfg config.Config) (DisplayPreview, 
 	if !template.IsContext(tctx) {
 		return DisplayPreview{}, fmt.Errorf("unknown presence context %q", ctx)
 	}
-	cat := a.snapshot()
-	st := previewState(tctx, cat)
+	cat, now := a.snapshot(), a.liveState()
+	st := previewState(tctx, cat, now)
 
 	// The images come from the code that builds real presences, so the preview
 	// can't disagree with Discord.
 	rpc := discord.MapStateToPresence(st, &cfg, cat)
 	return DisplayPreview{
-		TemplatePreview: textPreview(cfg.RenderText(tctx, previewSample(tctx, &cfg, cat))),
+		TemplatePreview: textPreview(cfg.RenderText(tctx, previewSample(tctx, &cfg, cat, now))),
 		LargeImage:      rpc.LargeImage,
 		SmallImage:      rpc.SmallImage,
 	}, nil

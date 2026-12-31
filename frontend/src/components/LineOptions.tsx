@@ -4,9 +4,10 @@ import { GetTextParts } from "../../bindings/github.com/its-haze/valorant-rpc/cm
 import type { TextPart } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
 import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
+import { useStatus } from "../hooks/useStatus";
 import { lineText, withLine, type Line } from "../lib/displayPatch";
 import type { PresenceContext, Scope } from "../lib/presenceContexts";
-import { OFFERED_PILLS, pillLabel, situationalPills } from "../lib/textPills";
+import { fillText, OFFERED_PILLS, pillLabel, situationalPills } from "../lib/textPills";
 import { PART_LABELS } from "./EditableCard";
 import { PartMenu } from "./PartMenu";
 import { PillField, type PillFieldHandle } from "./PillField";
@@ -17,6 +18,8 @@ export interface LineOptionsProps {
   ctx: PresenceContext;
   scope: Scope;
   line: Line;
+  /** The card shows the user's own status now, not an example. */
+  live: boolean;
   onPick: (text: string) => void;
   /** Called when the user says they are done writing. */
   onDone: () => void;
@@ -24,7 +27,7 @@ export interface LineOptionsProps {
 
 // One of the card's lines: the app fills it in, or it is the user's own text.
 // The card above shows the result while they type.
-export function LineOptions({ cfg, ctx, scope, line, onPick, onDone }: LineOptionsProps) {
+export function LineOptions({ cfg, ctx, scope, line, live, onPick, onDone }: LineOptionsProps) {
   // Kept here too, since saving takes a moment.
   const [value, setValue] = useState(() => lineText(cfg, scope, line));
   // Stays while the menu is open, so a look at the other option loses nothing.
@@ -32,9 +35,11 @@ export function LineOptions({ cfg, ctx, scope, line, onPick, onDone }: LineOptio
   const [editing, setEditing] = useState(false);
   // The field saves what is left as it closes, which would undo a reset.
   const wasReset = useRef(false);
-  const parts = useTextParts(ctx, cfg);
+  const parts = useTextParts(ctx, cfg, live);
   const withText = (text: string) => ({ ...cfg, ...withLine(cfg, scope, line, text) });
-  const [unset, written] = useDisplayPreviews(ctx, [withText(""), withText(own)]);
+  const [unset] = useDisplayPreviews(ctx, [withText("")]);
+  const values = useMemo(() => Object.fromEntries(parts.map((p) => [p.name, p.example])), [parts]);
+  const missing = parts.filter((p) => p.missing).map((p) => p.name);
   const fallback = scope === "everywhere" ? "the automatic text" : "";
 
   function pick(text: string) {
@@ -77,6 +82,8 @@ export function LineOptions({ cfg, ctx, scope, line, onPick, onDone }: LineOptio
       >
         <OwnText
           parts={parts}
+          values={values}
+          missing={missing}
           draft={own}
           fallback={fallback}
           onChange={setOwn}
@@ -104,13 +111,13 @@ export function LineOptions({ cfg, ctx, scope, line, onPick, onDone }: LineOptio
         />
         <Choice
           label={own ? "Your own text" : "Write your own"}
-          hint={own ? (written?.[line] ?? "") : "Any text, plus live info like your map or rank"}
+          hint={own ? fillText(own, values) : "Any text, plus live info like your map or rank"}
           active={value !== ""}
           onPick={edit}
           opens
         />
       </div>
-      <FallbackNote text={value} fallback={fallback} />
+      <FallbackNote text={value} fallback={fallback} missing={missing} />
     </PartMenu>
   );
 }
@@ -145,18 +152,36 @@ function Choice({ label, hint, active, onPick, opens }: ChoiceProps) {
   );
 }
 
-function FallbackNote({ text, fallback }: { text: string; fallback: string }) {
-  const missing = fallback ? situationalPills(text) : [];
-  if (missing.length === 0) return null;
+interface FallbackNoteProps {
+  text: string;
+  fallback: string;
+  /** The pills with no value at this moment. */
+  missing: string[];
+}
+
+function FallbackNote({ text, fallback, missing }: FallbackNoteProps) {
+  const some = fallback ? situationalPills(text) : [];
+  if (some.length === 0) return null;
+  // The card doesn't show what was just written, so say why.
+  const now = some.filter((name) => missing.includes(name)).map(pillLabel);
+  if (now.length > 0) {
+    return (
+      <p className="text-muted text-xs">
+        There's no {listNames(now)} right now, so {fallback} shows until there is.
+      </p>
+    );
+  }
   return (
     <p className="text-muted text-xs">
-      Where there's no {listNames(missing)}, {fallback} shows instead.
+      Where there's no {listNames(some.map(pillLabel))}, {fallback} shows instead.
     </p>
   );
 }
 
 interface OwnTextProps {
   parts: TextPart[];
+  values: Record<string, string>;
+  missing: string[];
   draft: string;
   /** What shows where the text can't. Empty when it always can. */
   fallback: string;
@@ -164,9 +189,8 @@ interface OwnTextProps {
   onCommit: (text: string) => void;
 }
 
-function OwnText({ parts, draft, fallback, onChange, onCommit }: OwnTextProps) {
+function OwnText({ parts, values, missing, draft, fallback, onChange, onCommit }: OwnTextProps) {
   const field = useRef<PillFieldHandle>(null);
-  const values = useMemo(() => Object.fromEntries(parts.map((p) => [p.name, p.example])), [parts]);
   const offered = OFFERED_PILLS.flatMap((name) => parts.find((p) => p.name === name) ?? []);
 
   return (
@@ -201,7 +225,7 @@ function OwnText({ parts, draft, fallback, onChange, onCommit }: OwnTextProps) {
           ))}
         </div>
       </div>
-      <FallbackNote text={draft} fallback={fallback} />
+      <FallbackNote text={draft} fallback={fallback} missing={missing} />
     </div>
   );
 }
@@ -210,12 +234,13 @@ function listNames(names: string[]): string {
   return names.join(", ").replace(/, ([^,]*)$/, " or $1").toLowerCase();
 }
 
-function useTextParts(ctx: PresenceContext, cfg: Config): TextPart[] {
+function useTextParts(ctx: PresenceContext, cfg: Config, live: boolean): TextPart[] {
+  const seq = useStatus()?.state_seq;
   const [parts, setParts] = useState<TextPart[]>([]);
   const { show_rank, show_stats } = cfg.display.default;
   useEffect(() => {
     let cancelled = false;
-    GetTextParts(ctx, cfg)
+    GetTextParts(ctx, cfg, live)
       .then((all) => {
         if (!cancelled) setParts(all ?? []);
       })
@@ -223,7 +248,7 @@ function useTextParts(ctx: PresenceContext, cfg: Config): TextPart[] {
     return () => {
       cancelled = true;
     };
-    // Only these two settings change which parts there are.
-  }, [ctx, show_rank, show_stats]);
+    // Of the settings, only these two change which parts there are.
+  }, [ctx, show_rank, show_stats, live, seq]);
   return parts;
 }

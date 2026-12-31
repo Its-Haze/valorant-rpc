@@ -42,6 +42,12 @@ type StatusSnapshot struct {
 	Context         string           `json:"context"`
 	Presence        *discord.RPCData `json:"presence"`
 	PresenceCleared bool             `json:"presence_cleared"`
+	// Live is true while the player's own status is up on Discord, which is
+	// when the settings screen can show it in place of an example.
+	Live bool `json:"live"`
+	// StateSeq moves on with every state change, so a screen that renders the
+	// live state knows when to ask again.
+	StateSeq int `json:"state_seq"`
 }
 
 // equal reports whether two snapshots would render identically.
@@ -53,7 +59,9 @@ func (s StatusSnapshot) equal(o StatusSnapshot) bool {
 		s.DiscordConnected != o.DiscordConnected ||
 		s.Paused != o.Paused ||
 		s.Context != o.Context ||
-		s.PresenceCleared != o.PresenceCleared {
+		s.PresenceCleared != o.PresenceCleared ||
+		s.Live != o.Live ||
+		s.StateSeq != o.StateSeq {
 		return false
 	}
 	if (s.Presence == nil) != (o.Presence == nil) {
@@ -77,6 +85,8 @@ type statusBridge struct {
 
 	mu       sync.Mutex
 	context  string
+	state    *state.State
+	seq      int
 	last     StatusSnapshot
 	haveLast bool
 	onChange func(StatusSnapshot)
@@ -102,11 +112,11 @@ func (b *statusBridge) setOnChange(fn func(StatusSnapshot)) {
 // snapshot assembles the current status from all sources.
 func (b *statusBridge) snapshot() StatusSnapshot {
 	b.mu.Lock()
-	ctx := b.context
+	ctx, seq, known := b.context, b.seq, b.state != nil
 	b.mu.Unlock()
 
 	ls := b.probe.LastSent()
-	return StatusSnapshot{
+	s := StatusSnapshot{
 		GameRunning:      b.conns.GameRunning(),
 		RiotConnected:    b.conns.RiotConnected(),
 		PresenceStalled:  b.conns.PresenceStalled(),
@@ -116,7 +126,22 @@ func (b *statusBridge) snapshot() StatusSnapshot {
 		Context:          ctx,
 		Presence:         ls.Data,
 		PresenceCleared:  ls.Cleared,
+		StateSeq:         seq,
 	}
+	s.Live = known && s.GameRunning && s.RiotConnected && s.DiscordConnected &&
+		!s.Paused && !s.PresenceCleared && s.Presence != nil
+	return s
+}
+
+// liveState is the state behind the status that is on Discord now, or nil
+// while there is none.
+func (b *statusBridge) liveState() *state.State {
+	if !b.snapshot().Live {
+		return nil
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.state.Copy()
 }
 
 // run watches state changes and polls the connection accessors until ctx is
@@ -136,6 +161,8 @@ func (b *statusBridge) run(ctx context.Context) {
 			}
 			b.mu.Lock()
 			b.context = string(st.PhaseContext())
+			b.state = st
+			b.seq++
 			b.mu.Unlock()
 			b.emitIfChanged()
 		case <-ticker.C:

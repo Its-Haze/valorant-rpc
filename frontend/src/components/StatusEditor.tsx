@@ -1,4 +1,5 @@
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
+import { useCardPreview } from "../hooks/useCardPreview";
 import { useDiscordAppName } from "../hooks/useDiscordAppName";
 import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
 import { usePreloadedImages } from "../hooks/usePreloadedImages";
@@ -13,7 +14,7 @@ import { LineOptions } from "./LineOptions";
 
 export interface StatusEditorProps {
   cfg: Config;
-  /** The situation the card shows. */
+  /** The situation the card gives an example of. */
   ctx: PresenceContext;
   /** What a change applies to. */
   scope: Scope;
@@ -25,7 +26,7 @@ export interface StatusEditorProps {
 export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps) {
   // Everywhere is drawn without the changes made for single situations.
   const shown = scope === "everywhere" ? { ...cfg, per_situation: false } : cfg;
-  const [preview] = useDisplayPreviews(ctx, [shown]);
+  const card = useCardPreview(ctx, scope, cfg, shown);
   const appName = useDiscordAppName(cfg.discord_app_id) ?? "Valorant";
 
   // Drawn before a menu opens, so its pictures are there from the start.
@@ -37,7 +38,7 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
 
   return (
     <EditableCard
-      preview={preview}
+      card={card}
       appName={appName}
       menu={(part, close) => {
         if (part === "large_image" || part === "small_image") {
@@ -59,6 +60,7 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
             ctx={ctx}
             scope={scope}
             line={part}
+            live={card?.source === "live"}
             onPick={(text) => void applyPatch((c) => withLine(c, scope, part, text))}
             onDone={close}
           />

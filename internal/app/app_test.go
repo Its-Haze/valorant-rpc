@@ -9,6 +9,7 @@ import (
 
 	"github.com/its-haze/valorant-rpc/internal/config"
 	"github.com/its-haze/valorant-rpc/internal/discord"
+	"github.com/its-haze/valorant-rpc/internal/state"
 	"github.com/its-haze/valorant-rpc/internal/version"
 	"github.com/its-haze/valorant-rpc/pkg/types"
 )
@@ -333,7 +334,7 @@ func TestApp_GetTextParts(t *testing.T) {
 	a := New(config.NewStore(config.DefaultConfig()), &fakePauser{})
 	examples := func(ctx string, cfg config.Config) map[string]string {
 		out := map[string]string{}
-		for _, p := range a.GetTextParts(ctx, cfg) {
+		for _, p := range a.GetTextParts(ctx, cfg, false) {
 			out[p.Name] = p.Example
 		}
 		return out
@@ -350,7 +351,7 @@ func TestApp_GetTextParts(t *testing.T) {
 	if got := examples("in-client", displayConfig(true, true, config.ImageAgent)); got["map"] != "" || got["rank"] != "" {
 		t.Errorf("in-client offers what it can't show: %v", got)
 	}
-	if got := a.GetTextParts("bogus", *config.DefaultConfig()); got != nil {
+	if got := a.GetTextParts("bogus", *config.DefaultConfig(), true); got != nil {
 		t.Errorf("unknown context = %v, want nil", got)
 	}
 }
@@ -477,5 +478,54 @@ func TestGetDisplayPreview_FollowsTheGivenSettings(t *testing.T) {
 
 	if agent.LargeImage == card.LargeImage {
 		t.Errorf("both settings previewed %q, want different art", agent.LargeImage)
+	}
+}
+
+// While a status is on Discord, the card shows that one and not the sample.
+func TestApp_LivePreview(t *testing.T) {
+	cat := fakeCatalogue{testCatalogue(t)}
+	conns := &fakeConns{}
+	probe, pauser := &fakeProbe{}, &fakePauser{}
+	a := New(config.NewStore(config.DefaultConfig()), pauser, WithCatalogue(cat), WithStatus(conns, probe, nil))
+	cfg := *config.DefaultConfig()
+	if _, err := a.GetLivePreview(cfg); err == nil {
+		t.Fatal("previewed a live status before there was one")
+	}
+
+	st := state.NewState()
+	st.RiotID, st.Tagline = "Own", "EUW"
+	st.SessionLoopState, st.MenuScreen = types.SessionLoopMenus, types.ScreenLobby
+	st.QueueID, st.PartySize, st.MaxPartySize = "unrated", 3, 5
+	a.status.state = st
+	conns.game.Store(true)
+	conns.riot.Store(true)
+	conns.discord.Store(true)
+	probe.set(discord.LastSent{Data: &discord.RPCData{Details: "Unrated"}})
+
+	got, err := a.GetLivePreview(cfg)
+	if err != nil || got.Details != "Unrated" || got.State != "In lobby · (3/5)" || got.Start != st.ContextEnteredAt.Unix() {
+		t.Fatalf("live preview = %+v, %v", got, err)
+	}
+
+	// Unsaved text shows too, and the map leaves the automatic text in the lobby.
+	cfg.Everywhere.Details, cfg.Everywhere.State = "I'm {riot_id}", "on {map}"
+	if got, _ = a.GetLivePreview(cfg); got.Details != "I'm Own#EUW" || got.State != "In lobby · (3/5)" {
+		t.Fatalf("live preview of own text = %+v", got)
+	}
+
+	parts := map[string]TextPart{}
+	for _, p := range a.GetTextParts("in-match", cfg, true) {
+		parts[p.Name] = p
+	}
+	if p := parts["mode"]; p.Example != "Unrated" || p.Missing {
+		t.Errorf("mode = %+v, want the live one", p)
+	}
+	if p := parts["map"]; p.Example != "Ascent" || !p.Missing {
+		t.Errorf("map = %+v, want the sample, marked missing", p)
+	}
+
+	pauser.paused = true
+	if _, err := a.GetLivePreview(cfg); err == nil || a.GetStatus().Live {
+		t.Fatal("still live while paused")
 	}
 }
