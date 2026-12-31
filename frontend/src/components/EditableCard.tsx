@@ -71,15 +71,15 @@ export function EditableCard({ card, step, box, open, onOpenChange, appName, own
       {menu(part, () => onOpenChange(null))}
     </Popover>
   );
-  const line = (part: Line, className: string) => {
+  const line = (part: Line) => {
     const button = spot(
       part,
-      "block max-w-full rounded-sm px-1.5 py-0.5",
+      "col-start-1 block w-full rounded-sm px-1.5 py-0.5",
       preview[part] ? (
         <Fade
           values={previews.map((p) => p[part])}
           value={preview[part]}
-          render={(text) => <span className={`line-clamp-2 block break-words ${className}`}>{text}</span>}
+          render={(text) => <span className="line-clamp-2 block text-sm break-words">{text}</span>}
         />
       ) : (
         <span className="text-muted border-border flex items-center gap-1 rounded-sm border border-dashed px-1.5 text-xs">
@@ -89,8 +89,8 @@ export function EditableCard({ card, step, box, open, onOpenChange, appName, own
       ),
     );
     return (
-      <div className="flex max-w-full items-center gap-1.5">
-        <div className="min-w-0">{button}</div>
+      <div className="contents">
+        {button}
         {ownLines.includes(part) && (
           <button
             type="button"
@@ -100,7 +100,7 @@ export function EditableCard({ card, step, box, open, onOpenChange, appName, own
             // typing and can move this button out from under the pointer.
             onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
             onClick={() => onResetLine(part)}
-            className="text-muted hover:text-text shrink-0 rounded-sm p-1"
+            className="text-muted hover:text-text col-start-2 rounded-sm p-1"
           >
             <RotateCcw className="size-3.5" />
           </button>
@@ -152,8 +152,11 @@ export function EditableCard({ card, step, box, open, onOpenChange, appName, own
           </div>
           <div ref={text} className="flex min-w-0 flex-col items-start gap-1.5">
             <div className="px-1.5 text-sm font-semibold">{appName}</div>
-            {line("details", "text-sm")}
-            {line("state", "text-muted text-sm")}
+            {/* Both as wide as the longer one, with room for a reset after each. */}
+            <div className="grid max-w-full grid-cols-[minmax(0,auto)_auto] items-center gap-1.5">
+              {line("details")}
+              {line("state")}
+            </div>
             <span className="text-muted flex items-center gap-1 px-1.5 text-xs">
               <GameControllerIcon className="size-3" />
               {preview.start ? <Elapsed start={preview.start} /> : "14:32"} elapsed
