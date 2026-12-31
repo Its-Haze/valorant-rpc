@@ -1,9 +1,10 @@
-import { Plus } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import { useRef, type ReactNode, type RefObject } from "react";
 import type { CardPreview } from "../hooks/useCardPreview";
 import { useElapsedTime } from "../hooks/useElapsedTime";
 import { hideBroken } from "../lib/brokenImage";
 import { CARD_CAPTIONS } from "../lib/cardSource";
+import type { Line } from "../lib/displayPatch";
 import { artSrc } from "../lib/presenceArt";
 import { GameControllerIcon } from "./icons";
 import { Popover } from "./ui";
@@ -26,13 +27,16 @@ export interface EditableCardProps {
   open: CardPart | null;
   onOpenChange: (part: CardPart | null) => void;
   appName: string;
+  /** The lines with text of the user's own, which can be reset. */
+  ownLines: Line[];
+  onResetLine: (line: Line) => void;
   /** What drops down from a part when it is clicked. */
   menu: (part: CardPart, close: () => void) => ReactNode;
 }
 
 // The Discord card with its images and lines clickable. A part that shows
 // nothing keeps a dashed spot, so it can be brought back.
-export function EditableCard({ card, step, box, open, onOpenChange, appName, menu }: EditableCardProps) {
+export function EditableCard({ card, step, box, open, onOpenChange, appName, ownLines, onResetLine, menu }: EditableCardProps) {
   // Both lines open their menu below the text, so neither one covers the other.
   const text = useRef<HTMLDivElement>(null);
   if (!card) return <div className="bg-surface-raised h-44 rounded-md" aria-hidden />;
@@ -67,8 +71,8 @@ export function EditableCard({ card, step, box, open, onOpenChange, appName, men
       {menu(part, () => onOpenChange(null))}
     </Popover>
   );
-  const line = (part: "details" | "state", className: string) =>
-    spot(
+  const line = (part: Line, className: string) => {
+    const button = spot(
       part,
       "block max-w-full rounded-sm px-1.5 py-0.5",
       preview[part] ? (
@@ -84,6 +88,26 @@ export function EditableCard({ card, step, box, open, onOpenChange, appName, men
         </span>
       ),
     );
+    return (
+      <div className="flex max-w-full items-center gap-1.5">
+        <div className="min-w-0">{button}</div>
+        {ownLines.includes(part) && (
+          <button
+            type="button"
+            title="Reset to default"
+            aria-label={`Reset the ${PART_LABELS[part].toLowerCase()} to default`}
+            // Pressing it closes an open editor, which saves the last of the
+            // typing and can move this button out from under the pointer.
+            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onClick={() => onResetLine(part)}
+            className="text-muted hover:text-text shrink-0 rounded-sm p-1"
+          >
+            <RotateCcw className="size-3.5" />
+          </button>
+        )}
+      </div>
+    );
+  };
 
   const warnings = preview.warnings ?? [];
   return (

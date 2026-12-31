@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
 import { useCardPreview } from "../hooks/useCardPreview";
 import { useCardStep } from "../hooks/useCardStep";
@@ -6,13 +6,15 @@ import { useDiscordAppName } from "../hooks/useDiscordAppName";
 import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
 import { usePreloadedImages } from "../hooks/usePreloadedImages";
 import type { ConfigPatch } from "../hooks/useSettings";
-import { withLine } from "../lib/displayPatch";
+import { lineText, withLine, type Line } from "../lib/displayPatch";
 import type { PresenceContext, Scope } from "../lib/presenceContexts";
 import { artSrc } from "../lib/presenceArt";
 import { imageSlot, tileConfig } from "../lib/presenceImages";
 import { EditableCard, type CardPart } from "./EditableCard";
 import { ImageOptions } from "./ImageOptions";
 import { LineOptions } from "./LineOptions";
+
+const LINES: Line[] = ["details", "state"];
 
 export interface StatusEditorProps {
   cfg: Config;
@@ -30,6 +32,9 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
   const shown = scope === "everywhere" ? { ...cfg, per_situation: false } : cfg;
   const card = useCardPreview(ctx, scope, cfg, shown);
   const [open, setOpen] = useState<CardPart | null>(null);
+  // An open editor saves what was typed as it closes, which can come after a
+  // reset on the card and would undo it.
+  const wasReset = useRef<Line | null>(null);
   const { box, step } = useCardStep(card, open !== null);
   // The menus show the same agent and rank as the card.
   const look = card?.previews[step % card.previews.length].look ?? 0;
@@ -48,8 +53,16 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
       step={step}
       box={box}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(part) => {
+        if (part) wasReset.current = null;
+        setOpen(part);
+      }}
       appName={appName}
+      ownLines={LINES.filter((line) => lineText(cfg, scope, line) !== "")}
+      onResetLine={(line) => {
+        wasReset.current = line;
+        void applyPatch((c) => withLine(c, scope, line, ""));
+      }}
       menu={(part, close) => {
         if (part === "large_image" || part === "small_image") {
           const slot = imageSlot(part, scope);
@@ -72,7 +85,9 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
             line={part}
             live={card?.source === "live"}
             look={look}
-            onPick={(text) => void applyPatch((c) => withLine(c, scope, part, text))}
+            onPick={(text) => {
+              if (wasReset.current !== part) void applyPatch((c) => withLine(c, scope, part, text));
+            }}
             onDone={close}
           />
         );
