@@ -4,10 +4,12 @@ import { GetTextParts } from "../../bindings/github.com/its-haze/valorant-rpc/cm
 import type { TextPart } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
 import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
+import { isAutomatic } from "../lib/automatic";
 import { lineText, withLine, type Line } from "../lib/displayPatch";
 import { lineIdeas } from "../lib/lineIdeas";
 import type { PresenceContext, Scope } from "../lib/presenceContexts";
 import { OFFERED_PILLS, pillLabel, situationalPills } from "../lib/textPills";
+import { AutoIcon } from "./AutoMark";
 import { PART_LABELS } from "./EditableCard";
 import { PartMenu } from "./PartMenu";
 import { PillField, type PillFieldHandle } from "./PillField";
@@ -39,10 +41,11 @@ export function LineOptions({ cfg, ctx, scope, line, onPick, onDone }: LineOptio
   const shownOwn = isOwn ? value : own;
   const texts = ["", ...ideas, ...(shownOwn ? [shownOwn] : [])];
   const previews = useDisplayPreviews(ctx, texts.map((text) => ({ ...cfg, ...withLine(cfg, scope, line, text) })));
-  const follows =
-    scope === "everywhere"
-      ? { badge: "Automatic", hint: "Valorant RPC fills this in for you" }
-      : { badge: "Same as whole game" };
+  // What a line without text of its own does.
+  const follows = {
+    badge: scope === "everywhere" ? "Automatic" : "Same as whole game",
+    auto: isAutomatic({ ...cfg, ...withLine(cfg, scope, line, "") }, scope, line),
+  };
   const fallback = scope === "everywhere" ? "the automatic text" : "";
 
   function pick(text: string) {
@@ -115,14 +118,15 @@ interface RowProps {
   text: string;
   /** What kind of line this is, when that needs saying. */
   badge?: string;
-  hint?: string;
+  /** Marks a line the app fills in. */
+  auto?: boolean;
   active: boolean;
   onPick: () => void;
   /** Omit for a line that has no text of its own to change. */
   onEdit?: () => void;
 }
 
-function Row({ text, badge, hint, active, onPick, onEdit }: RowProps) {
+function Row({ text, badge, auto, active, onPick, onEdit }: RowProps) {
   return (
     <div className={"flex items-center rounded-sm pr-1 " + (active ? "bg-accent-bg-strong" : "hover:bg-surface-raised")}>
       <button
@@ -132,12 +136,12 @@ function Row({ text, badge, hint, active, onPick, onEdit }: RowProps) {
         onClick={onPick}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-sm py-2 pl-2 text-left text-sm font-medium"
       >
-        <span className="min-w-0 flex-1">
-          <span className="block truncate">{text || "\u00a0"}</span>
-          {hint && <span className="text-muted block text-xs font-normal">{hint}</span>}
-        </span>
+        <span className="min-w-0 flex-1 truncate">{text || "\u00a0"}</span>
         {badge && (
-          <span className="border-accent-border text-accent mr-1 shrink-0 rounded-full border px-2 py-0.5 text-xs">{badge}</span>
+          <span className={"mr-1.5 flex shrink-0 items-center gap-1.5 text-xs " + (auto ? "text-accent" : "text-muted")}>
+            {auto && <AutoIcon />}
+            {badge}
+          </span>
         )}
       </button>
       {onEdit && (

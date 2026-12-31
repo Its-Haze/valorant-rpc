@@ -34,7 +34,7 @@ export function StatusScreen() {
         description={
           cfg.per_situation
             ? "Whole game is your status everywhere. Open another tab to make that part of the game look different."
-            : "Click an image or a line to change it. Auto means Valorant RPC picks it for you. Only you see that label."
+            : "Click an image or a line to change it."
         }
       >
         {cfg.per_situation ? (

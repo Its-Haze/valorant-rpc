@@ -50,8 +50,8 @@ const MATCH: ImageSlot = {
 };
 
 const BADGE: ImageSlot = {
-  hint: "Used the whole game. Your rank shows in ranked, and the Valorant logo outside of it.",
-  options: [{ source: AUTO_IMAGE, label: "Your rank" }, LOGO, OWN, { source: HIDDEN_IMAGE, label: "Nothing" }],
+  hint: "Automatic is your rank in ranked, and the Valorant logo the rest of the time.",
+  options: [{ source: AUTO_IMAGE, label: "Automatic" }, LOGO, OWN, { source: HIDDEN_IMAGE, label: "Nothing" }],
   // With the rank turned off the automatic badge is only ever the logo.
   get: (cfg) => {
     const { badge } = cfg.display;

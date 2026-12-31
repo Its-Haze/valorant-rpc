@@ -4,6 +4,7 @@ import type { DisplayPreview } from "../../bindings/github.com/its-haze/valorant
 import type { CardPart } from "../lib/automatic";
 import { hideBroken } from "../lib/brokenImage";
 import { artSrc } from "../lib/presenceArt";
+import { AutoDisc, AutoIcon } from "./AutoMark";
 import { GameControllerIcon } from "./icons";
 import { Popover } from "./ui";
 
@@ -54,19 +55,6 @@ export function EditableCard({ preview, appName, isAuto, menu }: EditableCardPro
       {menu(part, () => setOpen(null))}
     </Popover>
   );
-  // Says which parts the app fills in. Only here, not on Discord.
-  const mark = (part: CardPart, className: string) =>
-    isAuto(part) && (
-      <span
-        aria-hidden
-        className={
-          "bg-surface text-accent border-accent-border pointer-events-none rounded-full border px-1.5 text-[10px] leading-4 font-medium " +
-          className
-        }
-      >
-        Auto
-      </span>
-    );
   const line = (part: CardPart, text: string, className: string) =>
     spot(
       part,
@@ -98,7 +86,7 @@ export function EditableCard({ preview, appName, isAuto, menu }: EditableCardPro
               className="size-full object-cover"
             />,
           )}
-          {mark("large_image", "absolute -top-2 -left-2")}
+          {isAuto("large_image") && <AutoDisc className="-top-2 -left-2" />}
           <span className="absolute -right-2.5 -bottom-2.5">
             {spot(
               "small_image",
@@ -117,18 +105,18 @@ export function EditableCard({ preview, appName, isAuto, menu }: EditableCardPro
                 </span>
               ),
             )}
-            {mark("small_image", "absolute -bottom-2.5 left-1/2 -translate-x-1/2")}
+            {isAuto("small_image") && <AutoDisc className="-right-2 -bottom-1.5" />}
           </span>
         </div>
         <div ref={text} className="flex min-w-0 flex-col items-start gap-1.5">
           <div className="px-1.5 text-sm font-semibold">{appName}</div>
           <div className="flex max-w-full items-center gap-2">
             {line("details", preview.details, "text-sm")}
-            {mark("details", "shrink-0")}
+            {isAuto("details") && <AutoIcon />}
           </div>
           <div className="flex max-w-full items-center gap-2">
             {line("state", preview.state, "text-muted text-sm")}
-            {mark("state", "shrink-0")}
+            {isAuto("state") && <AutoIcon />}
           </div>
           <span className="text-muted flex items-center gap-1 px-1.5 text-xs">
             <GameControllerIcon className="size-3" />
@@ -136,6 +124,12 @@ export function EditableCard({ preview, appName, isAuto, menu }: EditableCardPro
           </span>
         </div>
       </div>
+      <p className="text-muted flex items-center gap-1.5 text-xs">
+        <AutoIcon />
+        <span>
+          <span className="text-text font-medium">Automatic:</span> Valorant RPC fills it in as you play. Friends don't see this symbol.
+        </span>
+      </p>
       {warnings.length > 0 && (
         <ul className="text-danger pt-1 text-xs">
           {warnings.map((w) => (

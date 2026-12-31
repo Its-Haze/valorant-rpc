@@ -50,6 +50,7 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
               part={part}
               slot={slot}
               images={part === "large_image" ? large : small}
+              isAuto={(source) => isAutomatic(tileConfig(shown, slot, source), scope, part)}
               onSave={(choice) => void applyPatch((c) => slot.set(c, choice))}
               onDone={close}
             />
