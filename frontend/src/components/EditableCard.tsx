@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import type { DisplayPreview } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
 import { hideBroken } from "../lib/brokenImage";
+import { artSrc } from "../lib/presenceArt";
 import { GameControllerIcon } from "./icons";
 import { Popover } from "./ui";
 
@@ -77,7 +78,7 @@ export function EditableCard({ preview, appName, menu }: EditableCardProps) {
             "block size-24 overflow-hidden rounded-md",
             <img
               key={preview.large_image}
-              src={preview.large_image}
+              src={artSrc(preview.large_image)}
               onError={hideBroken}
               alt=""
               className="size-full object-cover"
@@ -90,7 +91,7 @@ export function EditableCard({ preview, appName, menu }: EditableCardProps) {
               preview.small_image ? (
                 <img
                   key={preview.small_image}
-                  src={preview.small_image}
+                  src={artSrc(preview.small_image)}
                   onError={hideBroken}
                   alt=""
                   className="size-full rounded-full object-cover"

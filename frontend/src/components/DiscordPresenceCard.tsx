@@ -1,4 +1,5 @@
 import { useElapsedTime } from "../hooks/useElapsedTime";
+import { artSrc } from "../lib/presenceArt";
 import { GameControllerIcon } from "./icons";
 
 export interface DiscordPresenceCardProps {
@@ -34,11 +35,11 @@ export function DiscordPresenceCard({
       {(largeImage || smallImage) && (
         <div className="relative size-16 shrink-0">
           {largeImage && (
-            <img src={largeImage} alt="" title={largeText || undefined} className="size-16 rounded-md object-cover" />
+            <img src={artSrc(largeImage)} alt="" title={largeText || undefined} className="size-16 rounded-md object-cover" />
           )}
           {smallImage && (
             <img
-              src={smallImage}
+              src={artSrc(smallImage)}
               alt=""
               title={smallText || undefined}
               className="bg-surface-raised absolute -right-1.5 -bottom-1.5 size-6 rounded-full object-cover ring-4 ring-[var(--color-surface-raised)]"

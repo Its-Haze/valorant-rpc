@@ -2,10 +2,9 @@ import { EyeOff, ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CheckImageLink } from "../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
 import type { Config, ImageChoice } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
-import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
 import { hideBroken } from "../lib/brokenImage";
-import type { PresenceContext } from "../lib/presenceContexts";
-import { CUSTOM_IMAGE, HIDDEN_IMAGE, tileConfig, type ImageOption, type ImageSlot } from "../lib/presenceImages";
+import { artSrc } from "../lib/presenceArt";
+import { CUSTOM_IMAGE, HIDDEN_IMAGE, type ImageOption, type ImageSlot } from "../lib/presenceImages";
 import { PART_LABELS } from "./EditableCard";
 import { PartMenu } from "./PartMenu";
 import { DebouncedTextField } from "./ui";
@@ -14,26 +13,20 @@ export interface ImageOptionsProps {
   cfg: Config;
   part: "large_image" | "small_image";
   slot: ImageSlot;
-  ctx: PresenceContext;
+  /** The image each option comes to, in the same order. */
+  images: string[];
   onSave: (choice: ImageChoice) => void;
   /** Called once a choice is made. Pasting a link keeps the menu open. */
   onDone: () => void;
 }
 
 // The choices for one of the card's images, each drawn as it would look.
-export function ImageOptions({ cfg, part, slot, ctx, onSave, onDone }: ImageOptionsProps) {
+export function ImageOptions({ cfg, part, slot, images, onSave, onDone }: ImageOptionsProps) {
   const choice = slot.get(cfg);
   const defaultSource = slot.options[0].source;
   // True from picking "Your own" until a link has been accepted.
   const [enteringLink, setEnteringLink] = useState(false);
   const selected = enteringLink ? CUSTOM_IMAGE : choice.source;
-
-  // A match is ranked in the sample, so that is where the rank tile shows an
-  // emblem and not the logo it becomes outside of ranked.
-  const tiles = useDisplayPreviews(
-    part === "small_image" ? "in-match" : ctx,
-    slot.options.map((o) => tileConfig(cfg, slot, o.source)),
-  );
 
   function pick(source: string) {
     if (source === CUSTOM_IMAGE) {
@@ -57,7 +50,7 @@ export function ImageOptions({ cfg, part, slot, ctx, onSave, onDone }: ImageOpti
           <Tile
             key={option.source}
             option={option}
-            image={option.source === CUSTOM_IMAGE ? choice.url : tiles[i]?.[part]}
+            image={option.source === CUSTOM_IMAGE ? choice.url : images[i]}
             round={part === "small_image"}
             active={selected === option.source}
             onPick={() => pick(option.source)}
@@ -101,13 +94,13 @@ function Tile({ option, image, round, active, onPick }: TileProps) {
     >
       <span
         className={
-          "grid size-20 place-items-center overflow-hidden ring-2 ring-offset-2 ring-offset-[var(--color-surface)] " +
+          "grid size-20 place-items-center bg-surface-raised overflow-hidden ring-2 ring-offset-2 ring-offset-[var(--color-surface)] " +
           (round ? "rounded-full " : "rounded-md ") +
           (active ? "ring-accent" : "group-hover:ring-accent-border ring-transparent")
         }
       >
         {image ? (
-          <img key={image} src={image} onError={hideBroken} alt="" className="size-full object-cover" />
+          <img key={image} src={artSrc(image)} onError={hideBroken} alt="" className="size-full object-cover" />
         ) : (
           <span className="border-border text-muted grid size-full place-items-center rounded-[inherit] border border-dashed">
             <Icon className="size-5" />
