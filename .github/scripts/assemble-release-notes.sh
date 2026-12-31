@@ -29,7 +29,7 @@ Got questions? Join Discord: https://discord.haze.sh
 
 Download and run **[$installer_display]($installer_url)** to install Valorant RPC.
 
-Already have it installed? You don't need this. Valorant RPC checks for updates on its own, and you can install them right from the About screen.
+Already have it installed? You don't need this. Valorant RPC checks for updates on its own, and you can install them right in the app.
 
 ---
 
