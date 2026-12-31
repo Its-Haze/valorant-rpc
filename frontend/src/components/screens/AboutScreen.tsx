@@ -26,8 +26,7 @@ const PROJECTS = [
 ];
 
 // The About section, told in pictures: what the app does, that it's safe with
-// Vanguard, who made it, and what
-// else they make. The FAQ has the long answers.
+// Vanguard, and who made it. The FAQ has the long answers.
 export function AboutScreen() {
   const [version, setVersion] = useState("");
 
@@ -36,8 +35,7 @@ export function AboutScreen() {
   }, []);
 
   return (
-    // At least as tall as the window below the title bar (h-9) and inside the
-    // page's padding (p-6), so the cards fill it instead of leaving a gap.
+    // Fills the window below the title bar (h-9), inside the page's padding (p-6).
     <div className="flex min-h-[calc(100vh-5.25rem)] flex-col gap-6">
       <h1 className="text-xl font-semibold">About</h1>
 
@@ -53,7 +51,7 @@ export function AboutScreen() {
         </div>
         <div className="flex flex-col items-center gap-1">
           <h2 className="text-lg font-semibold">Valorant RPC</h2>
-          <p className="text-muted text-sm">Your matches, on your Discord profile</p>
+          <p className="text-muted text-sm">Better Discord Rich Presence</p>
           {/* A dev build's version is a phrase, not a number, so it takes no "v". */}
           {version && (
             <p className="text-muted text-xs">{/^\d/.test(version) ? `v${version}` : version}</p>
@@ -87,7 +85,7 @@ export function AboutScreen() {
       </div>
 
       <section className="flex grow flex-col gap-4">
-        <h2 className="text-base font-semibold">More from haze</h2>
+        <h2 className="text-base font-semibold">Other projects</h2>
         <div className="grid grow grid-cols-2 gap-6 md:grid-cols-4">
           {PROJECTS.map(({ name, about, href, logo }) => (
             <a
