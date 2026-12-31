@@ -1,4 +1,4 @@
-import { Gamepad2, Globe, Info, Lightbulb, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, Globe, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { GetVersion } from "../../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
@@ -8,10 +8,10 @@ import {
   GITHUB_PROFILE_URL,
   openExternal,
 } from "../../lib/links";
-import { DiscordIcon, GitHubIcon } from "../icons";
-import { SettingsCard } from "../ui";
+import { DiscordIcon, GitHubIcon, ValorantRpcMark } from "../icons";
 
-// The About section: what the app is, who wrote it, and the running version.
+// The About section, told in pictures: what the app does, that it's safe with
+// Vanguard, and who made it. The FAQ has the long answers.
 export function AboutScreen() {
   const [version, setVersion] = useState("");
 
@@ -20,71 +20,57 @@ export function AboutScreen() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <h1 className="text-xl font-semibold">About</h1>
 
-      <SettingsCard
-        icon={Info}
-        title="Valorant RPC"
-        description={version ? `You're running v${version}.` : "Loading version…"}
-      />
+      <section className="border-border bg-surface flex flex-col items-center gap-6 rounded-lg border px-6 py-10 text-center">
+        <div aria-hidden className="flex items-center gap-5">
+          <span className="bg-brand grid size-20 place-items-center rounded-lg text-white">
+            <ValorantRpcMark className="size-12" />
+          </span>
+          <ArrowRight className="text-muted size-6" />
+          <span className="bg-discord grid size-20 place-items-center rounded-lg text-white">
+            <DiscordIcon className="size-12" />
+          </span>
+        </div>
+        <div className="flex flex-col items-center gap-1">
+          <h2 className="text-lg font-semibold">Valorant RPC</h2>
+          <p className="text-muted text-sm">Your matches, on your Discord profile</p>
+          {/* A dev build's version is a phrase, not a number, so it takes no "v". */}
+          {version && (
+            <p className="text-muted text-xs">{/^\d/.test(version) ? `v${version}` : version}</p>
+          )}
+        </div>
+      </section>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <SettingsCard
-          icon={Gamepad2}
-          title="What it does"
-          description="Turns what you're doing in Valorant into your Discord status."
-        >
-          <p className="pt-1 text-sm leading-relaxed">
-            Your queue, map, rank, party and round score go out as you play, and follow along as
-            the session moves from the client to agent select to the match itself.
-          </p>
-        </SettingsCard>
+      <div className="grid gap-6 sm:grid-cols-2">
+        <section className="border-border bg-surface flex flex-col items-center gap-4 rounded-lg border p-6 text-center">
+          <ShieldCheck aria-hidden className="text-ok size-14" strokeWidth={1.5} />
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-semibold">Vanguard safe</h2>
+            <p className="text-muted text-sm">Never touches your game files</p>
+          </div>
+        </section>
 
-        <SettingsCard
-          icon={Lightbulb}
-          title="Why it exists"
-          description="Discord knows you're playing Valorant. It doesn't know much else."
-        >
-          <p className="pt-1 text-sm leading-relaxed">
-            Built-in detection gives you the game's name and little more: no map, no rank, no
-            score, no way to word it yourself. Valorant RPC fills in the rest.
-          </p>
-        </SettingsCard>
-
-        <SettingsCard
-          icon={ShieldCheck}
-          title="Vanguard safe"
-          description="No game files are touched, and nothing here helps you win."
-        >
-          <p className="pt-1 text-sm leading-relaxed">
-            Valorant RPC reads the Riot Client's own local API on your PC and turns what it finds
-            into a Discord status. It never writes anything back to Riot, nothing is injected, no
-            files are modified, and the only match it ever reads is your own.
-          </p>
-        </SettingsCard>
-
-        <SettingsCard
-          icon={UserRound}
-          title="Made by haze"
-          description="Built and maintained in my spare time, with help from everyone who files issues."
-        >
-          <AboutLink href={AUTHOR_WEBSITE_URL} icon={<Globe className="size-4" />}>
-            My personal website
-          </AboutLink>
-          <AboutLink href={GITHUB_PROFILE_URL} icon={<GitHubIcon className="size-4" />}>
-            github.com/its-haze
-          </AboutLink>
-          <AboutLink href={DISCORD_COMMUNITY_URL} icon={<DiscordIcon className="size-4" />}>
-            Join the Discord community
-          </AboutLink>
-        </SettingsCard>
+        <section className="border-border bg-surface flex flex-col items-center justify-between gap-4 rounded-lg border p-6 text-center">
+          <h2 className="text-base font-semibold">Made by haze</h2>
+          <div className="flex gap-2">
+            <AboutLink href={AUTHOR_WEBSITE_URL} icon={<Globe className="size-7" />}>
+              haze.sh
+            </AboutLink>
+            <AboutLink href={GITHUB_PROFILE_URL} icon={<GitHubIcon className="size-7" />}>
+              GitHub
+            </AboutLink>
+            <AboutLink href={DISCORD_COMMUNITY_URL} icon={<DiscordIcon className="size-7" />}>
+              Discord
+            </AboutLink>
+          </div>
+        </section>
       </div>
     </div>
   );
 }
 
-// Same icon + label row the Help section uses for its external links.
 function AboutLink({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
   return (
     <a
@@ -93,7 +79,7 @@ function AboutLink({ href, icon, children }: { href: string; icon: ReactNode; ch
         e.preventDefault();
         openExternal(href);
       }}
-      className="text-muted hover:bg-surface-raised hover:text-text -mx-3 flex items-center gap-2 rounded-sm px-3 py-2 text-sm font-medium transition-colors"
+      className="text-muted hover:bg-surface-raised hover:text-text press flex w-20 flex-col items-center gap-2 rounded-md py-3 text-sm font-medium"
     >
       {icon}
       {children}

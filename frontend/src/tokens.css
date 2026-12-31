@@ -32,6 +32,8 @@
   --color-heart: #7c3aed;
   /* The red of the app's own V mark. */
   --color-brand: #e0384a;
+  /* Discord's own blurple, the same in both themes. */
+  --color-discord: #5865f2;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
