@@ -1,12 +1,12 @@
 import { Plus } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import type { DisplayPreview } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
-import type { CardPart } from "../lib/automatic";
 import { hideBroken } from "../lib/brokenImage";
 import { artSrc } from "../lib/presenceArt";
-import { AutoDisc, AutoIcon } from "./AutoMark";
 import { GameControllerIcon } from "./icons";
 import { Popover } from "./ui";
+
+export type CardPart = "large_image" | "small_image" | "details" | "state";
 
 export const PART_LABELS: Record<CardPart, string> = {
   large_image: "Large image",
@@ -18,15 +18,13 @@ export const PART_LABELS: Record<CardPart, string> = {
 export interface EditableCardProps {
   preview: DisplayPreview | undefined;
   appName: string;
-  /** Whether the app fills a part in by itself. */
-  isAuto: (part: CardPart) => boolean;
   /** What drops down from a part when it is clicked. */
   menu: (part: CardPart, close: () => void) => ReactNode;
 }
 
 // The Discord card with its images and lines clickable. A part that shows
 // nothing keeps a dashed spot, so it can be brought back.
-export function EditableCard({ preview, appName, isAuto, menu }: EditableCardProps) {
+export function EditableCard({ preview, appName, menu }: EditableCardProps) {
   const [open, setOpen] = useState<CardPart | null>(null);
   // Both lines open their menu below the text, so neither one covers the other.
   const text = useRef<HTMLDivElement>(null);
@@ -42,7 +40,7 @@ export function EditableCard({ preview, appName, isAuto, menu }: EditableCardPro
           type="button"
           data-part={part}
           title={`Change the ${PART_LABELS[part].toLowerCase()}`}
-          aria-label={`Change the ${PART_LABELS[part].toLowerCase()}` + (isAuto(part) ? ", now automatic" : "")}
+          aria-label={`Change the ${PART_LABELS[part].toLowerCase()}`}
           className={
             `press text-left ${shape} ring-2 ` +
             (open === part ? "ring-accent" : "ring-border hover:ring-accent-border")
@@ -86,7 +84,6 @@ export function EditableCard({ preview, appName, isAuto, menu }: EditableCardPro
               className="size-full object-cover"
             />,
           )}
-          {isAuto("large_image") && <AutoDisc className="-top-2 -left-2" />}
           <span className="absolute -right-2.5 -bottom-2.5">
             {spot(
               "small_image",
@@ -105,31 +102,18 @@ export function EditableCard({ preview, appName, isAuto, menu }: EditableCardPro
                 </span>
               ),
             )}
-            {isAuto("small_image") && <AutoDisc className="-right-2 -bottom-1.5" />}
           </span>
         </div>
         <div ref={text} className="flex min-w-0 flex-col items-start gap-1.5">
           <div className="px-1.5 text-sm font-semibold">{appName}</div>
-          <div className="flex max-w-full items-center gap-2">
-            {line("details", preview.details, "text-sm")}
-            {isAuto("details") && <AutoIcon />}
-          </div>
-          <div className="flex max-w-full items-center gap-2">
-            {line("state", preview.state, "text-muted text-sm")}
-            {isAuto("state") && <AutoIcon />}
-          </div>
+          {line("details", preview.details, "text-sm")}
+          {line("state", preview.state, "text-muted text-sm")}
           <span className="text-muted flex items-center gap-1 px-1.5 text-xs">
             <GameControllerIcon className="size-3" />
             14:32 elapsed
           </span>
         </div>
       </div>
-      <p className="text-muted flex items-center gap-1.5 text-xs">
-        <AutoIcon />
-        <span>
-          <span className="text-text font-medium">Automatic:</span> Valorant RPC fills it in as you play. Friends don't see this symbol.
-        </span>
-      </p>
       {warnings.length > 0 && (
         <ul className="text-danger pt-1 text-xs">
           {warnings.map((w) => (

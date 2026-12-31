@@ -1,15 +1,12 @@
-import { Pencil, Plus } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GetTextParts } from "../../bindings/github.com/its-haze/valorant-rpc/cmd/valorant-rpc-gui/guiservice";
 import type { TextPart } from "../../bindings/github.com/its-haze/valorant-rpc/internal/app/models";
 import type { Config } from "../../bindings/github.com/its-haze/valorant-rpc/internal/config/models";
 import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
-import { isAutomatic } from "../lib/automatic";
 import { lineText, withLine, type Line } from "../lib/displayPatch";
-import { lineIdeas } from "../lib/lineIdeas";
 import type { PresenceContext, Scope } from "../lib/presenceContexts";
 import { OFFERED_PILLS, pillLabel, situationalPills } from "../lib/textPills";
-import { AutoIcon } from "./AutoMark";
 import { PART_LABELS } from "./EditableCard";
 import { PartMenu } from "./PartMenu";
 import { PillField, type PillFieldHandle } from "./PillField";
@@ -25,137 +22,126 @@ export interface LineOptionsProps {
   onDone: () => void;
 }
 
-// One of the card's lines: it follows the game, says one of a few ready-made
-// lines, or is the user's own text. A pen opens any of those to change it, and
-// the card above shows the result while they type.
+// One of the card's lines: the app fills it in, or it is the user's own text.
+// The card above shows the result while they type.
 export function LineOptions({ cfg, ctx, scope, line, onPick, onDone }: LineOptionsProps) {
   // Kept here too, since saving takes a moment.
   const [value, setValue] = useState(() => lineText(cfg, scope, line));
-  const parts = useTextParts(ctx, cfg);
-  const ideas = lineIdeas(scope, line, parts.map((p) => p.name));
+  // Stays while the menu is open, so a look at the other option loses nothing.
+  const [own, setOwn] = useState(value);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value);
-  // Stays on the list while the menu is open, so trying another line loses nothing.
-  const [own, setOwn] = useState("");
-  const isOwn = value !== "" && !ideas.includes(value);
-  const shownOwn = isOwn ? value : own;
-  const texts = ["", ...ideas, ...(shownOwn ? [shownOwn] : [])];
-  const previews = useDisplayPreviews(ctx, texts.map((text) => ({ ...cfg, ...withLine(cfg, scope, line, text) })));
-  // What a line without text of its own does.
-  const follows = {
-    badge: scope === "everywhere" ? "Automatic" : "Same as whole game",
-    auto: isAutomatic({ ...cfg, ...withLine(cfg, scope, line, "") }, scope, line),
-  };
+  // The field saves what is left as it closes, which would undo a reset.
+  const wasReset = useRef(false);
+  const parts = useTextParts(ctx, cfg);
+  const withText = (text: string) => ({ ...cfg, ...withLine(cfg, scope, line, text) });
+  const [unset, written] = useDisplayPreviews(ctx, [withText(""), withText(own)]);
   const fallback = scope === "everywhere" ? "the automatic text" : "";
 
   function pick(text: string) {
-    if (text === value) return;
-    setOwn(shownOwn);
     setValue(text);
-    onPick(text);
+    if (text !== value) onPick(text);
   }
 
-  function edit(text: string) {
-    pick(text);
-    setDraft(text);
+  function edit() {
+    wasReset.current = false;
+    pick(own);
     setEditing(true);
   }
 
-  // The field saves what was typed as it closes.
   function back() {
     setEditing(false);
-    setValue(draft);
-    if (draft === "") setOwn("");
+    setValue(own);
   }
+
+  function reset() {
+    wasReset.current = true;
+    setEditing(false);
+    pick("");
+    // Typing is saved after a pause, so there may be more than value knows.
+    if (editing) onPick("");
+  }
+
+  const menu = { label: PART_LABELS[line], onReset: reset, isDefault: (editing ? own : value) === "" };
 
   if (editing) {
     return (
-      <PartMenu label={PART_LABELS[line]} width="w-[30rem]" onBack={back} action={<Button variant="primary" className="py-1" onClick={onDone}>Done</Button>}>
-        <OwnText parts={parts} draft={draft} fallback={fallback} onChange={setDraft} onCommit={onPick} />
+      <PartMenu
+        {...menu}
+        width="w-[30rem]"
+        onBack={back}
+        action={
+          <Button variant="primary" className="py-1" onClick={onDone}>
+            Done
+          </Button>
+        }
+      >
+        <OwnText
+          parts={parts}
+          draft={own}
+          fallback={fallback}
+          onChange={setOwn}
+          onCommit={(text) => wasReset.current || onPick(text)}
+        />
       </PartMenu>
     );
   }
 
+  const changes = "Changes with what you're doing in the game";
+  const follows =
+    scope === "everywhere"
+      ? { label: "Automatic", hint: changes }
+      : {
+          label: "Same as whole game",
+          hint: lineText(cfg, "everywhere", line) === "" ? `Automatic. ${changes}` : (unset?.[line] ?? ""),
+        };
   return (
-    <PartMenu label={PART_LABELS[line]} width="w-88">
-      {previews.length > 0 && parts.length > 0 && (
-        <div role="radiogroup" aria-label={PART_LABELS[line]} className="-mx-2 -mb-1 flex flex-col gap-0.5">
-          {texts.map((text, i) => (
-            <Row
-              key={text}
-              text={previews[i]?.[line] ?? ""}
-              {...(text === "" ? follows : text === shownOwn ? { badge: "Yours" } : {})}
-              active={text === value}
-              onPick={() => pick(text)}
-              onEdit={text === "" ? undefined : () => edit(text)}
-            />
-          ))}
-          {!shownOwn && (
-            <div className="border-border mt-1.5 border-t pt-1.5">
-              <button
-                type="button"
-                onClick={() => edit("")}
-                className="hover:bg-surface-raised flex w-full items-center gap-2.5 rounded-sm px-2 py-1.5 text-left"
-              >
-                <span className="bg-accent-bg-strong text-accent grid size-7 shrink-0 place-items-center rounded-sm">
-                  <Plus className="size-4" aria-hidden />
-                </span>
-                <span>
-                  <span className="block text-sm font-medium">Write your own</span>
-                  <span className="text-muted block text-xs">Any text, plus live info like your map or rank</span>
-                </span>
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+    <PartMenu {...menu} width="w-88">
+      <div role="radiogroup" aria-label={menu.label} className="-mx-1 -mb-1 flex flex-col gap-1">
+        <Choice
+          {...follows}
+          active={value === ""}
+          onPick={() => pick("")}
+        />
+        <Choice
+          label={own ? "Your own text" : "Write your own"}
+          hint={own ? (written?.[line] ?? "") : "Any text, plus live info like your map or rank"}
+          active={value !== ""}
+          onPick={edit}
+          opens
+        />
+      </div>
       <FallbackNote text={value} fallback={fallback} />
     </PartMenu>
   );
 }
 
-interface RowProps {
-  text: string;
-  /** What kind of line this is, when that needs saying. */
-  badge?: string;
-  /** Marks a line the app fills in. */
-  auto?: boolean;
+interface ChoiceProps {
+  label: string;
+  hint: string;
   active: boolean;
   onPick: () => void;
-  /** Omit for a line that has no text of its own to change. */
-  onEdit?: () => void;
+  /** Picking it leads to a second step. */
+  opens?: boolean;
 }
 
-function Row({ text, badge, auto, active, onPick, onEdit }: RowProps) {
+function Choice({ label, hint, active, onPick, opens }: ChoiceProps) {
   return (
-    <div className={"flex items-center rounded-sm pr-1 " + (active ? "bg-accent-bg-strong" : "hover:bg-surface-raised")}>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={active}
-        onClick={onPick}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-sm py-2 pl-2 text-left text-sm font-medium"
-      >
-        <span className="min-w-0 flex-1 truncate">{text || "\u00a0"}</span>
-        {badge && (
-          <span className={"mr-1.5 flex shrink-0 items-center gap-1.5 text-xs " + (auto ? "text-accent" : "text-muted")}>
-            {auto && <AutoIcon />}
-            {badge}
-          </span>
-        )}
-      </button>
-      {onEdit && (
-        <button
-          type="button"
-          title="Change this text"
-          aria-label={`Change "${text}"`}
-          onClick={onEdit}
-          className="text-muted hover:bg-border hover:text-text grid size-7 shrink-0 place-items-center rounded-sm"
-        >
-          <Pencil className="size-3.5" aria-hidden />
-        </button>
-      )}
-    </div>
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onPick}
+      className={
+        "flex items-center gap-2.5 rounded-sm px-2 py-2 text-left " +
+        (active ? "bg-accent-bg-strong" : "hover:bg-surface-raised")
+      }
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{label}</span>
+        <span className="text-muted block truncate text-xs">{hint || "\u00a0"}</span>
+      </span>
+      {opens && <ChevronRight className="text-muted size-4 shrink-0" aria-hidden />}
+    </button>
   );
 }
 

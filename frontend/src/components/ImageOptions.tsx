@@ -5,7 +5,6 @@ import type { Config, ImageChoice } from "../../bindings/github.com/its-haze/val
 import { hideBroken } from "../lib/brokenImage";
 import { artSrc } from "../lib/presenceArt";
 import { CUSTOM_IMAGE, HIDDEN_IMAGE, type ImageOption, type ImageSlot } from "../lib/presenceImages";
-import { AutoDisc } from "./AutoMark";
 import { PART_LABELS } from "./EditableCard";
 import { PartMenu } from "./PartMenu";
 import { DebouncedTextField } from "./ui";
@@ -16,15 +15,13 @@ export interface ImageOptionsProps {
   slot: ImageSlot;
   /** The image each option comes to, in the same order. */
   images: string[];
-  /** Whether an option leaves the image to the app. */
-  isAuto: (source: string) => boolean;
   onSave: (choice: ImageChoice) => void;
   /** Called once a choice is made. Pasting a link keeps the menu open. */
   onDone: () => void;
 }
 
 // The choices for one of the card's images, each drawn as it would look.
-export function ImageOptions({ cfg, part, slot, images, isAuto, onSave, onDone }: ImageOptionsProps) {
+export function ImageOptions({ cfg, part, slot, images, onSave, onDone }: ImageOptionsProps) {
   const choice = slot.get(cfg);
   const defaultSource = slot.options[0].source;
   // True from picking "Your own" until a link has been accepted.
@@ -56,7 +53,6 @@ export function ImageOptions({ cfg, part, slot, images, isAuto, onSave, onDone }
             image={option.source === CUSTOM_IMAGE ? choice.url : images[i]}
             round={part === "small_image"}
             active={selected === option.source}
-            auto={isAuto(option.source)}
             onPick={() => pick(option.source)}
           />
         ))}
@@ -83,11 +79,10 @@ interface TileProps {
   image?: string;
   round: boolean;
   active: boolean;
-  auto: boolean;
   onPick: () => void;
 }
 
-function Tile({ option, image, round, active, auto, onPick }: TileProps) {
+function Tile({ option, image, round, active, onPick }: TileProps) {
   const Icon = option.source === HIDDEN_IMAGE ? EyeOff : ImagePlus;
   return (
     <button
@@ -97,23 +92,20 @@ function Tile({ option, image, round, active, auto, onPick }: TileProps) {
       onClick={onPick}
       className="press group flex w-25 flex-col items-center gap-1.5 pt-1"
     >
-      <span className="relative">
-        <span
-          className={
-            "grid size-20 place-items-center bg-surface-raised overflow-hidden ring-2 ring-offset-2 ring-offset-[var(--color-surface)] " +
-            (round ? "rounded-full " : "rounded-md ") +
-            (active ? "ring-accent" : "group-hover:ring-accent-border ring-transparent")
-          }
-        >
-          {image ? (
-            <img key={image} src={artSrc(image)} onError={hideBroken} alt="" className="size-full object-cover" />
-          ) : (
-            <span className="border-border text-muted grid size-full place-items-center rounded-[inherit] border border-dashed">
-              <Icon className="size-5" />
-            </span>
-          )}
-        </span>
-        {auto && <AutoDisc className={round ? "-right-1 -bottom-1" : "-top-2 -left-2"} />}
+      <span
+        className={
+          "grid size-20 place-items-center bg-surface-raised overflow-hidden ring-2 ring-offset-2 ring-offset-[var(--color-surface)] " +
+          (round ? "rounded-full " : "rounded-md ") +
+          (active ? "ring-accent" : "group-hover:ring-accent-border ring-transparent")
+        }
+      >
+        {image ? (
+          <img key={image} src={artSrc(image)} onError={hideBroken} alt="" className="size-full object-cover" />
+        ) : (
+          <span className="border-border text-muted grid size-full place-items-center rounded-[inherit] border border-dashed">
+            <Icon className="size-5" />
+          </span>
+        )}
       </span>
       <span className={"text-center text-xs leading-tight " + (active ? "text-accent font-medium" : "text-muted")}>
         {option.label}

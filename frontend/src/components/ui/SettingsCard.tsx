@@ -45,7 +45,7 @@ export function SettingsCard({ icon: Icon, title, description, action, children,
             {description && <p className="text-muted text-sm">{description}</p>}
           </div>
         </div>
-        {action && (
+        {(action || onReset) && (
           // The reset slot is always reserved, so a card without one still
           // ends its control at the same x as every other card.
           <div className="flex shrink-0 items-center gap-2">

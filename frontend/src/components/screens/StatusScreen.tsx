@@ -3,6 +3,7 @@ import { useDefaultConfig } from "../../hooks/useDefaultConfig";
 import { useSettings } from "../../hooks/useSettings";
 import { withShowInClient, withShowKills, withShowRank, withShowStats } from "../../lib/displayPatch";
 import { PRESENCE_CONTEXT_LABELS, PRESENCE_CONTEXTS } from "../../lib/presenceContexts";
+import { isStatusDefault, withStatusReset } from "../../lib/statusReset";
 import { StatusEditor } from "../StatusEditor";
 import { Field, SettingsCard, Tabs, Toggle } from "../ui";
 import { DiscordAppCard } from "./status/DiscordAppCard";
@@ -36,6 +37,8 @@ export function StatusScreen() {
             ? "Whole game is your status everywhere. Open another tab to make that part of the game look different."
             : "Click an image or a line to change it."
         }
+        onReset={defaults ? () => void applyPatch((c) => withStatusReset(c, defaults)) : undefined}
+        isDefault={!defaults || isStatusDefault(cfg, defaults)}
       >
         {cfg.per_situation ? (
           <Tabs

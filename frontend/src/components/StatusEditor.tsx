@@ -3,7 +3,6 @@ import { useDiscordAppName } from "../hooks/useDiscordAppName";
 import { useDisplayPreviews } from "../hooks/useDisplayPreviews";
 import { usePreloadedImages } from "../hooks/usePreloadedImages";
 import type { ConfigPatch } from "../hooks/useSettings";
-import { isAutomatic } from "../lib/automatic";
 import { withLine } from "../lib/displayPatch";
 import type { PresenceContext, Scope } from "../lib/presenceContexts";
 import { artSrc } from "../lib/presenceArt";
@@ -40,7 +39,6 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
     <EditableCard
       preview={preview}
       appName={appName}
-      isAuto={(part) => isAutomatic(shown, scope, part)}
       menu={(part, close) => {
         if (part === "large_image" || part === "small_image") {
           const slot = imageSlot(part, scope);
@@ -50,7 +48,6 @@ export function StatusEditor({ cfg, ctx, scope, applyPatch }: StatusEditorProps)
               part={part}
               slot={slot}
               images={part === "large_image" ? large : small}
-              isAuto={(source) => isAutomatic(tileConfig(shown, slot, source), scope, part)}
               onSave={(choice) => void applyPatch((c) => slot.set(c, choice))}
               onDone={close}
             />
