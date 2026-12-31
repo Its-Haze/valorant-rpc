@@ -10,6 +10,12 @@ export const GITHUB_REPO_URL = "https://github.com/its-haze/valorant-rpc";
 export const GITHUB_PROFILE_URL = "https://github.com/its-haze";
 export const AUTHOR_WEBSITE_URL = "https://haze.sh";
 
+// The author's other projects, on the About page.
+export const LEAGUE_RPC_URL = "https://leaguerpc.app";
+export const AION_RPC_URL = "https://aionrpc.app";
+export const ODYLE_URL = "https://odyle.app";
+export const DJ_BRAUM_URL = "https://braum.haze.sh";
+
 // Ko-fi rather than GitHub Sponsors: sponsoring needs a GitHub account, and
 // almost nobody running this has one. Sponsors is offered on the repo instead.
 export const SUPPORT_URL = "https://ko-fi.com/itshaze";
