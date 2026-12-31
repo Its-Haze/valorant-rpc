@@ -33,15 +33,15 @@ export function StatusScreen() {
         title="Your status"
         description={
           cfg.per_situation
-            ? "Click an image or a line to change it. Everywhere covers the whole game, and the other tabs can differ from it."
-            : "Click an image or a line to change it. It stays the same through the whole game."
+            ? "Whole game is your status everywhere. Open another tab to make that part of the game look different."
+            : "Click an image or a line to choose what it shows. Live info, like your score, updates by itself."
         }
       >
         {cfg.per_situation ? (
           <Tabs
             defaultValue="everywhere"
             items={[
-              { value: "everywhere", label: "Everywhere", content: everywhere },
+              { value: "everywhere", label: "Whole game", content: everywhere },
               ...PRESENCE_CONTEXTS.map((ctx) => ({
                 value: ctx,
                 label: PRESENCE_CONTEXT_LABELS[ctx],
@@ -54,8 +54,12 @@ export function StatusScreen() {
         )}
         <Field
           id="per-situation"
-          label="Change it for each situation"
-          hint="For a different status in a lobby, in queue or in a match"
+          label="Set up lobby, queue and match separately"
+          hint={
+            cfg.per_situation
+              ? "Turn this off to go back to one status for the whole game"
+              : "Only if you want different images or text in each. Your status updates by itself either way."
+          }
           onReset={() => void applyPatch({ per_situation: false })}
           isDefault={!cfg.per_situation}
         >
@@ -63,7 +67,7 @@ export function StatusScreen() {
             id="per-situation"
             checked={cfg.per_situation}
             onCheckedChange={(v) => void applyPatch({ per_situation: v })}
-            label="Change it for each situation"
+            label="Set up lobby, queue and match separately"
           />
         </Field>
       </SettingsCard>

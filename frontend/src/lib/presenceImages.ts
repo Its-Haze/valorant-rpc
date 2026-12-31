@@ -25,7 +25,7 @@ const CARD: ImageOption = { source: "player_card", label: "Your player card" };
 const LOGO: ImageOption = { source: LOGO_IMAGE, label: "Valorant logo" };
 const OWN: ImageOption = { source: CUSTOM_IMAGE, label: "Your own" };
 
-const SAME: ImageOption = { source: "same", label: "Same as everywhere" };
+const SAME: ImageOption = { source: "same", label: "Same as whole game" };
 
 const EVERYWHERE: ImageSlot = {
   hint: "Automatic is your agent during a match, and your player card the rest of the time.",
@@ -35,7 +35,7 @@ const EVERYWHERE: ImageSlot = {
 };
 
 const MAIN: ImageSlot = {
-  hint: "Used everywhere except during a match.",
+  hint: "Used whenever you're not in a match.",
   options: [SAME, CARD, LOGO, OWN],
   get: (cfg) => cfg.display.main_image,
   set: (cfg, main_image) => ({ display: { ...cfg.display, main_image } }),
@@ -49,7 +49,7 @@ const MATCH: ImageSlot = {
 };
 
 const BADGE: ImageSlot = {
-  hint: "Used everywhere. Your rank shows in ranked, and the Valorant logo outside of it.",
+  hint: "Used the whole game. Your rank shows in ranked, and the Valorant logo outside of it.",
   options: [{ source: AUTO_IMAGE, label: "Your rank" }, LOGO, OWN, { source: HIDDEN_IMAGE, label: "Nothing" }],
   // With the rank turned off the automatic badge is only ever the logo.
   get: (cfg) => {

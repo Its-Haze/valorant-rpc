@@ -41,8 +41,8 @@ export function LineOptions({ cfg, ctx, scope, line, onPick, onDone }: LineOptio
   const previews = useDisplayPreviews(ctx, texts.map((text) => ({ ...cfg, ...withLine(cfg, scope, line, text) })));
   const follows =
     scope === "everywhere"
-      ? { badge: "Automatic", hint: "Changes by itself as you play" }
-      : { badge: "Same as everywhere" };
+      ? { badge: "Automatic", hint: "Valorant RPC fills this in for you" }
+      : { badge: "Same as whole game" };
   const fallback = scope === "everywhere" ? "the automatic text" : "";
 
   function pick(text: string) {
